@@ -1,0 +1,19 @@
+{
+  "name": "Krillion — The Daily Dive",
+  "short_name": "Krillion",
+  "description": "Seven prompts. Twenty-five seconds each. The rarer your answer, the deeper you sink.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f7f5ee",
+  "theme_color": "#f7f5ee",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

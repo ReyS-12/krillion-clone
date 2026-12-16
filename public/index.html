@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#f7f5ef" />
+  <title>Krillion — The Daily Dive</title>
+  <meta name="description" content="Seven prompts. Twenty-five seconds each. The rarer your answer, the deeper you sink. A daily rare-answer trivia dive." />
+  <link rel="canonical" href="/" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <link rel="preload" href="/assets/fonts/press-start-2p.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/vt323.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/reef.css" />
+  <link rel="stylesheet" href="/assets/journal.css" />
+  <script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#app">Skip to content</a>
+
+  <canvas id="scene" class="scene" aria-hidden="true"></canvas>
+  <div class="scene-overlay" aria-hidden="true"></div>
+
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-menu" viewBox="0 0 16 16">
+      <rect x="2" y="3" width="12" height="2" fill="currentColor" />
+      <rect x="2" y="7" width="12" height="2" fill="currentColor" />
+      <rect x="2" y="11" width="12" height="2" fill="currentColor" />
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 16 16">
+      <path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="2" shape-rendering="crispEdges" />
+    </symbol>
+    <symbol id="i-sound" viewBox="0 0 16 16">
+      <path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor" />
+      <path d="M11 5.5c1.4 1.2 1.4 3.8 0 5" fill="none" stroke="currentColor" stroke-width="1.5" />
+      <path d="M13 3.5c2.6 2.3 2.6 6.7 0 9" fill="none" stroke="currentColor" stroke-width="1.5" />
+    </symbol>
+    <symbol id="i-muted" viewBox="0 0 16 16">
+      <path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor" />
+      <path d="M11 6l4 4M15 6l-4 4" fill="none" stroke="currentColor" stroke-width="1.5" />
+    </symbol>
+    <symbol id="i-gear" viewBox="0 0 16 16">
+      <path d="M7 1h2v2H7zM7 13h2v2H7zM1 7h2v2H1zM13 7h2v2h-2zM3 3h2v2H3zM11 3h2v2h-2zM3 11h2v2H3zM11 11h2v2h-2z" fill="currentColor" />
+      <rect x="5" y="5" width="6" height="6" fill="currentColor" />
+      <rect x="6" y="6" width="4" height="4" fill="var(--ink, #04121f)" />
+    </symbol>
+    <symbol id="i-krill" viewBox="0 0 16 16">
+      <path fill="currentColor" d="M2 12h2v2H2zM4 10h2v2H4zM6 8h2v2H6zM8 6h2v2H8zM10 4h2v2h-2zM12 2h2v2h-2zM12 4h2v2h-2zM10 2h2v2h-2zM8 4h2v2H8zM6 6h2v2H6zM4 8h2v2H4zM2 10h2v2H2zM0 12h2v2H0zM0 14h2v2H0zM2 14h2v2H2zM12 0h1v2h-1zM14 1h1v2h-1z" />
+    </symbol>
+    <symbol id="i-fish" viewBox="0 0 16 16">
+      <path fill="currentColor" d="M2 7h2v2H2zM4 5h2v6H4zM6 4h5v8H6zM11 5h2v6h-2zM13 6h2v4h-2zM1 5h1v1H1zM1 10h1v1H1z" />
+      <rect x="9" y="6" width="1" height="1" fill="#04121f" />
+      <rect x="8" y="9" width="2" height="1" fill="#04121f" opacity=".45" />
+    </symbol>
+    <symbol id="i-share" viewBox="0 0 16 16">
+      <path d="M8 1v8M4.5 4.5L8 1l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+      <path d="M3 8v6h10V8" fill="none" stroke="currentColor" stroke-width="1.8" />
+    </symbol>
+    <symbol id="i-arrow" viewBox="0 0 16 16">
+      <path d="M8 2v10M3.5 8.5L8 13l4.5-4.5" fill="none" stroke="currentColor" stroke-width="2" />
+    </symbol>
+    <symbol id="i-wave" viewBox="0 0 16 16">
+      <path d="M1 9c2-2 4-2 6 0s4 2 6 0 2-1 2-1v4c-2 1-4 1-6-1s-4-2-6 0-1 1-1 1z" fill="currentColor" opacity=".5" />
+    </symbol>
+  </svg>
+
+  <header class="topbar">
+    <a class="wordmark" href="#/" aria-label="Krillion home"><svg viewBox="0 0 42 36" width="38" height="34" aria-hidden="true"><path fill="currentColor" d="M20 27C19 12 8 21 1 3c9 2 16-1 20 10C25 2 33 5 41 0 39 16 26 12 24 26Z"/><path d="M2 26q5-4 10 0t10 0 10 0 9 0M5 32q4-3 9 0t10 0 10 0" stroke="currentColor" fill="none" stroke-width="2"/></svg>Krillion</a>
+    <nav class="journal-nav"><a href="#/">Daily Dive</a><a href="#/unlimited">Unlimited</a><a href="#/party" id="partyCard">Puffer Party</a></nav>
+    <div class="summary-stats"><a href="#/stats" aria-label="Score and statistics"><svg viewBox="0 0 24 24"><path d="m12 2 3.1 6.2 6.9 1-5 4.8 1.2 7-6.2-3.3L5.8 21 7 14 2 9.2l6.9-1Z"/></svg><strong id="journalScore">0</strong> pts</a>
+    <a href="#/stats" aria-label="Daily streak"><svg viewBox="0 0 24 24"><path d="M12 2c1 5-5 7-4 11-2-1-2-3-2-4C-2 25 23 26 19 11c-.7-2-1.5-3-3-4 1 3-.2 4-1 4C16 8 15 4 12 2Z"/></svg><strong id="journalStreak">0</strong><span>day streak</span></a></div>
+    <button id="menuBtn" class="icon-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menu">
+      <svg class="icon" aria-hidden="true"><use href="#i-menu" /></svg>
+    </button>
+    <div class="topbar-right">
+      <button id="soundBtn" class="icon-btn" type="button" aria-label="Mute sound" aria-pressed="false">
+        <svg class="icon" aria-hidden="true"><use id="soundIcon" href="#i-sound" /></svg>
+      </button>
+      <button id="settingsBtn" class="icon-btn" type="button" aria-label="Open settings">
+        <svg class="icon" aria-hidden="true"><use href="#i-gear" /></svg>
+      </button>
+      <button id="skinBtn" class="icon-btn icon-btn--krill" type="button" aria-label="Open dive buddy wardrobe" title="Dive buddy wardrobe">
+        <span id="buddyIcon" aria-hidden="true">🦐</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="app" class="app" tabindex="-1">
+    <!-- HOME -->
+    <section class="view view--home" data-view="home" aria-labelledby="logoHeading">
+      <div class="journal-mast">
+        <div class="horizon" aria-hidden="true"></div>
+        <div class="issue"><span id="homeDiveNo"></span><i></i><time id="journalDate"></time></div>
+        <h1 id="logoHeading">Daily <em>Dive</em></h1>
+        <p>Rarer answers take you deeper.</p>
+        <div class="journal-info"><span>7 prompts</span><i></i><span>25s each</span><i></i><span>700 pts max</span></div>
+      </div>
+      <div id="challengeBanner" class="challenge-banner" hidden><p id="challengeText"></p></div>
+      <div class="sheet-head">
+        <h2 id="listTitle">Today’s prompts</h2><span id="journalCount"></span>
+        <label class="picker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></svg><select id="packSelect" aria-label="Choose a pack"></select></label>
+      </div>
+      <div id="diveCards"></div>
+      <div class="foot-actions"><a href="#/archive">Dive archive</a><a href="#/faq">How to play</a><a href="#/stats">My log</a></div>
+      <span hidden id="dailyNote"></span>
+      <dialog class="log-catch" id="pastCatch"><button type="button" aria-label="Close" id="dismissCatch">×</button><section id="caught"></section></dialog>
+    </section>
+
+    <!-- GAME -->
+    <section class="view view--game" data-view="game" hidden aria-labelledby="promptText">
+      <div class="game-shell">
+        <div class="game-hud">
+          <button id="quitBtn" class="text-btn" type="button">← SURFACE</button>
+          <div class="hud-center">
+            <span id="gameMode" class="hud-mode">DAILY DIVE</span>
+            <span id="gameDiveNo" class="hud-dive">#000</span>
+          </div>
+          <div class="hud-stats">
+            <span>SCORE <b id="hudScore">0</b></span>
+            <span><span id="hudDistanceLabel">DEPTH</span> <b id="hudDepth">0m</b></span>
+          </div>
+        </div>
+
+        <div class="game-layout">
+          <aside class="dive-track" aria-label="Current depth"><span id="waterZone"></span><div><i id="depthFill"></i><img alt="" src="/sub.svg" id="depthMarker"></div><span id="targetDepth">7,000m</span></aside>
+
+          <div class="play-column">
+            <div class="progress-dots" id="progressDots" aria-label="Dive progress"></div>
+
+            <article class="prompt-card">
+              <div class="prompt-head">
+                <span id="promptCategory" class="chip">PROMPT 1 OF 7</span>
+                <div class="timer" role="timer" aria-label="Time remaining">
+                  <span id="timerNum" class="timer-num">25</span><span class="timer-unit">s</span>
+                  <div class="timer-bar"><div id="timerFill" class="timer-fill"></div></div>
+                </div>
+              </div>
+
+              <div id="questionIcon"></div><div class="subject" id="subject"></div><p id="promptText" class="prompt-text"></p>
+              
+              <button id="countdown" class="prompt-countdown" type="button" hidden aria-live="polite"></button>
+              <p id="promptHint" class="prompt-hint" hidden></p>
+
+              <form id="answerForm" class="answer-form" novalidate autocomplete="off">
+                <label class="sr-only" for="answerInput">Your answer</label>
+                <input id="answerInput" class="answer-input" type="text" name="answer" placeholder="Type your answer…" maxlength="80" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" />
+                <button id="submitBtn" class="btn btn--coral answer-submit" type="submit">Submit</button>
+              </form>
+
+              <div id="rareTease">✧ &nbsp; One in a Krillion &nbsp; · &nbsp; 100 points</div>
+              <div id="catchFoam" aria-hidden="true"></div>
+              <p id="feedback" class="feedback" aria-live="polite"></p>
+              <div id="reveal" class="reveal" hidden></div>
+
+              <div class="prompt-actions">
+                <button id="skipBtn" class="link-btn" type="button">Skip prompt</button>
+                <button id="nextBtn" class="btn btn--cyan" type="button" hidden>DESCEND ▼</button>
+              </div>
+            </article>
+
+            <div class="ladder" id="diveTiers" aria-label="Answer tiers and points"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section class="view view--results" data-view="results" hidden aria-labelledby="resultTitle">
+      <div class="result-card">
+        <div class="summary-art"><div class="horizon" aria-hidden="true"></div>
+        <p class="eyebrow" id="resultMode">DIVE #000 COMPLETE</p>
+        <h2 class="result-title" id="resultTitle">PLANKTON</h2>
+        <div class="result-score">
+          <span id="resultScore">0</span><span class="result-max">/700</span>
+        </div>
+        <p class="result-depth"><b id="resultDepth">0m</b> <span class="dot-sep">·</span> <span id="resultZone">SUNLIGHT ZONE</span></p>
+        <p class="result-blurb" id="resultBlurb"></p></div>
+        <div class="journal-share"><button type="button" id="downloadCatch">Save result card</button></div>
+
+        <div class="ladder" id="resultTiers" aria-label="Your answers by rarity"></div><div class="result-chart" aria-label="Your final depth">
+          <div class="result-chart-head"><span id="resultChartStart">DIVE LOG · SURFACE</span><span id="resultChartEnd">THE TRENCH · 7,000m</span></div>
+          <div class="result-chart-track"><span id="resultChartFill"></span><span id="resultChartMarker">YOU</span></div>
+        </div>
+        <div class="result-section-head"><h3 id="catchHeading">THE CATCH</h3><span>Select a round for details</span></div>
+        <div id="roundProfile" role="group" aria-label="Points per round. Higher scores dive deeper."></div>
+        <div id="resultBreakdown" class="result-breakdown"></div>
+        <div class="bearing">
+          <h3 id="bearingHeading">THE BEARING</h3>
+          <div id="resultBearing" class="bearing-list"></div>
+        </div>
+
+        <div class="result-actions">
+          <button id="shareBtn" class="btn btn--cyan" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-share" /></svg> COPY RESULT
+          </button>
+          <button id="challengeBtn" class="btn btn--ghost" type="button">CHALLENGE A FRIEND</button>
+        </div>
+
+        <p id="nextDiveClock" class="daily-note" hidden></p>
+        <div id="resultNav" class="result-nav"></div>
+      </div>
+    </section>
+
+    <!-- ARCHIVE -->
+    <section class="view view--page" data-view="archive" hidden aria-labelledby="archiveTitle">
+      <header class="page-head">
+        <p class="eyebrow">THE DIVE LOG</p>
+        <h2 id="archiveTitle">ARCHIVE</h2>
+        <p class="page-lede">Replay the past 30 daily dives for free in this offline edition.</p>
+      </header>
+      <div id="archiveList" class="log-list"></div>
+      <div class="page-foot">
+        <a class="btn btn--ghost" href="#/">← BACK TO THE SURFACE</a>
+      </div>
+    </section>
+
+    <!-- PACKS -->
+    <section class="view view--page" data-view="packs" hidden aria-labelledby="packsTitle">
+      <header class="page-head">
+        <p class="eyebrow">CHOOSE YOUR CURRENT</p>
+        <h2 id="packsTitle">THEMED PACKS</h2>
+        <p class="page-lede">Seven prompts from one world. Play a pack as often as you like — your best run stays on the log.</p>
+      </header>
+      <div id="packGrid" class="pack-grid"></div>
+      <div class="page-foot">
+        <a class="btn btn--ghost" href="#/">← BACK TO THE SURFACE</a>
+      </div>
+    </section>
+
+    <!-- UNLIMITED INTRO -->
+    <section class="view view--mode" data-view="unlimited" hidden aria-labelledby="unlimitedTitle">
+      <div class="mode-card">
+        <p class="eyebrow">OPEN WATER</p>
+        <h2 id="unlimitedTitle">THE ENDLESS DIVE</h2>
+        <p class="mode-lede">No set number of prompts. No finish line. Surface when your fins are ready.</p>
+        <ul class="rule-list rule-list--compact">
+          <li>25 seconds per prompt</li>
+          <li>Rarer answers add depth to your run</li>
+          <li>Your best endless score is kept</li>
+        </ul>
+        <div class="mode-stats">
+          <span>BEST RUN <b id="unlimitedBest">—</b></span>
+          <span>BEST LENGTH <b id="unlimitedBestCount">—</b></span>
+        </div>
+        <button id="startUnlimited" class="btn btn--begin" type="button">
+          <span class="begin-arrow" aria-hidden="true">▼</span>
+          <span>BEGIN DESCENT</span>
+          <span class="begin-arrow" aria-hidden="true">▼</span>
+        </button>
+        <div class="page-foot">
+          <a class="btn btn--ghost" href="#/">← BACK TO THE SURFACE</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- PARTY INTRO -->
+    <section class="view view--mode" data-view="party" hidden aria-labelledby="partyTitle">
+      <div class="mode-card mode-card--party">
+        <div id="lobby">
+          <img class="party-fish hero-puffer" src="/puffer.svg" alt="">
+          <h2 id="partyTitle">PUFFER PARTY</h2>
+          <p class="mode-lede">Pass the puffer before it pops!</p>
+          <a class="btn btn--ghost" id="roomsLink" href="/party.html">HOST OR JOIN ONLINE ↗</a>
+          <p class="eyebrow">PLAY ON ONE DEVICE</p>
+          <div id="pickSize" class="sizes" aria-label="Number of players"></div>
+          <div id="names"></div>
+          <p class="party-rules">Three hearts each. Take turns naming different answers. The hidden timer keeps running on every pass. Earn a heart for every 200 points, up to four.</p>
+          <button type="button" class="btn btn--begin" id="beginMatch">START PARTY ▶</button>
+          <button id="startParty" class="link-btn" type="button">SOLO PRACTICE · 7 × 15s</button>
+          <div class="mode-stats"><span>SOLO BEST <b id="partyBest">—</b></span><span>RUNS <b id="partyRuns">0</b></span></div>
+          <a class="text-btn" href="#/">← SURFACE</a>
+        </div>
+        <div id="match" hidden>
+          <div id="crew"></div>
+          <img class="party-fish hero-puffer" src="/puffer.svg" alt="">
+          <p id="holder" role="status"></p>
+          <p id="task"></p>
+          <form class="answer-form" id="pass"><input class="answer-input" id="guess" maxlength="80" aria-label="Party answer" placeholder="Your answer…" autocorrect="off" autocomplete="off" spellcheck="false"><button class="btn answer-submit">PASS</button></form>
+          <p id="alert" aria-live="polite"></p>
+          <p id="used"></p>
+          <button class="btn btn--begin" id="deal" type="button">NEXT ROUND</button>
+          <button class="text-btn" id="leaveMatch" type="button">← PARTY LOBBY</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STATS -->
+    <section class="view view--page" data-view="stats" hidden aria-labelledby="statsTitle">
+      <header class="page-head">
+        <p class="eyebrow">YOUR DIVE LOG</p>
+        <h2 id="statsTitle">MY KRILLION</h2>
+        <p class="page-lede">Every point leaves a trail. This one is stored only in your browser.</p>
+      </header>
+      <div id="statGrid" class="stat-grid"></div>
+      <div class="panel">
+        <h3 class="panel-title">RARITY MIX</h3>
+        <div id="tierChart" class="tier-chart"></div>
+      </div>
+      <div class="panel">
+        <h3 class="panel-title">RECENT DAILY DIVES</h3>
+        <div id="historyList" class="log-list log-list--compact"></div>
+      </div>
+      <div class="page-foot">
+        <a class="btn btn--ghost" href="#/">← BACK TO THE SURFACE</a>
+        <button id="statsReset" class="link-btn link-btn--danger" type="button">RESET ALL PROGRESS</button>
+      </div>
+    </section>
+
+    <section class="view view--page" data-view="friends" hidden aria-labelledby="friendsTitle">
+      <header class="page-head">
+        <p class="eyebrow">DIVE WITH YOUR FRIENDS</p>
+        <h2 id="friendsTitle">FRIENDS</h2>
+        <p class="page-lede">This original offline edition has no accounts or live leaderboard. Your results stay on this device.</p>
+      </header>
+      <div class="panel prose">
+        <h3 class="panel-title">YOUR CREW IS LOCAL</h3>
+        <p>Share a result from the end-of-dive screen and compare scores with people you know. No player names, scores, or room counts are invented here.</p>
+        <a class="text-link" href="#/stats">MY KRILLION →</a>
+      </div>
+      <div class="page-foot">
+        <a class="btn btn--ghost" href="#/">← BACK TO THE SURFACE</a>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="view view--page" data-view="faq" hidden aria-labelledby="faqTitle">
+      <header class="page-head">
+        <p class="eyebrow">FIELD NOTES</p>
+        <h2 id="faqTitle">RULES &amp; FAQ</h2>
+        <p class="page-lede">Everything below the surface, explained.</p>
+      </header>
+
+      <div class="panel">
+        <h3 class="panel-title">HOW SCORING WORKS</h3>
+        <p>Every accepted answer is sorted into a rarity tier. The rarer it is, the more points it sinks. Each point is ten metres of depth. A perfect daily dive is 700 points and 7,000 metres.</p>
+        <div class="tier-table tier-table--stack" id="faqTierTable"></div>
+      </div>
+
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>Is there really only one daily attempt?</summary>
+          <p>The daily dive locks after you finish it. If you close the tab halfway through, you can continue today's dive from where you stopped. Archive dives, themed packs, endless mode, and Puffer Party are always open for practice.</p>
+        </details>
+        <details class="faq-item">
+          <summary>What happens if the timer runs out?</summary>
+          <p>You score zero and keep your current depth. Continue when ready, or open your results after the last round.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Can I guess more than once per prompt?</summary>
+          <p>Yes — you can try a few answers while the clock runs. Once an answer is accepted, or time expires, the prompt is locked. The one-attempt rule applies to the whole daily dive, not to individual keystrokes.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Why does my answer say “not in the dive log”?</summary>
+          <p>The game checks a curated answer list for each prompt, including common alternate names and spellings. A valid answer can still be missing from the log; try another answer before the timer runs out.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How are the daily prompts chosen?</summary>
+          <p>Everyone gets the same seven questions for the date. Choose any unanswered card to begin. The two Tide packs let you practice all ten featured questions.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Where is my progress saved?</summary>
+          <p>Solo progress stays on your device. Online parties use a room server. Clearing site data removes your stats and dive history for good.</p>
+        </details>
+        <details class="faq-item">
+          <summary>What are the modes?</summary>
+          <p><b>Daily Dive</b> is the shared one-attempt puzzle. <b>Archive</b> replays past dailies for practice. <b>Themed Packs</b> are seven-prompt category runs. <b>Unlimited</b> is an open-ended run. <b>Puffer Party</b> lets you pass a puffer on a shared timer. A solo 15-second practice run is also available.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Can I share my score?</summary>
+          <p>Yes. After a dive, use the share button for a spoiler-free emoji grid or save the result card as an image.</p>
+        </details>
+      </div>
+
+      <div class="page-foot">
+        <a class="btn btn--ghost" href="#/">← BACK TO THE SURFACE</a>
+      </div>
+    </section>
+
+    <!-- PRIVACY -->
+    <section class="view view--page" data-view="privacy" hidden aria-labelledby="privacyTitle">
+      <header class="page-head">
+        <p class="eyebrow">PLAIN SAILING</p>
+        <h2 id="privacyTitle">PRIVACY</h2>
+        <p class="page-lede">The short version: the dive is yours.</p>
+      </header>
+      <div class="panel prose">
+        <h3 class="panel-title">WHAT THIS SITE STORES</h3>
+        <p>Your game progress — stats, streaks, dive results, settings, and your krill color — is stored in your browser's local storage. It never leaves your device.</p>
+        <h3 class="panel-title">WHAT THIS SITE DOES NOT DO</h3>
+        <p>No accounts. No advertising. No analytics. No third-party fonts or scripts. No cookies. No server-side profile. Online rooms send your nickname, turns and guesses to the room server. Shared-device play and solo dives run locally.</p>
+        <h3 class="panel-title">CHALLENGE LINKS</h3>
+        <p>A challenge link contains only a score and the page address. It carries no name, account, or device identifier.</p>
+        <h3 class="panel-title">DELETING YOUR DATA</h3>
+        <p>Use “Reset all progress” in Settings or My Krillion, or clear this site's data in your browser. Once cleared, it cannot be recovered.</p>
+        <p class="prose-note">KRILLION is a daily rare-answer trivia game. All artwork, code, and question content on this site are original to this build.</p>
+      </div>
+      <div class="page-foot">
+        <a class="btn btn--ghost" href="#/">← BACK TO THE SURFACE</a>
+      </div>
+    </section>
+
+    <!-- NOT FOUND -->
+    <section class="view view--mode" data-view="notfound" hidden aria-labelledby="nfTitle">
+      <div class="mode-card">
+        <p class="eyebrow">OFF THE CHART</p>
+        <h2 id="nfTitle">LOST AT SEA</h2>
+        <p class="mode-lede">That current leads nowhere. The map ends here.</p>
+        <a class="btn btn--begin" href="#/"><span class="begin-arrow" aria-hidden="true">▼</span><span>BACK TO THE SURFACE</span><span class="begin-arrow" aria-hidden="true">▼</span></a>
+      </div>
+    </section>
+  </main>
+
+  <div class="site-mark" aria-hidden="true"><span class="site-mark-line"></span><span>7 PROMPTS · 25 SECONDS · ONE DIVE</span></div>
+
+  <!-- MENU -->
+  <div id="menu" class="menu" hidden>
+    <div class="menu-backdrop" data-close-menu></div>
+    <nav class="menu-panel" aria-label="Main menu" aria-modal="true" role="dialog">
+      <header class="menu-head">
+        <div>
+          <p class="menu-eyebrow">THE DAILY DIVE</p>
+          <p class="menu-logo">KRILLION</p>
+        </div>
+        <button id="menuClose" class="icon-btn" type="button" aria-label="Close menu">
+          <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
+        </button>
+      </header>
+      <ul class="menu-list">
+        <li><a href="#/"><span class="menu-num">01</span><span><b>DAILY DIVE</b></span><span class="menu-arrow">↘</span></a></li>
+        <li><a href="#/unlimited"><span class="menu-num">∞</span><span><b>UNLIMITED</b></span><span class="menu-arrow">↘</span></a></li>
+        <li><a href="#/party"><span class="menu-num">02</span><span><b>PUFFER PARTY</b></span><span class="menu-arrow">↘</span></a></li>
+        <li><a href="#/archive"><span class="menu-num">⟲</span><span><b>ARCHIVE</b></span><span class="menu-arrow">↘</span></a></li>
+        <li><a href="#/packs"><span class="menu-num">03</span><span><b>THEMED PACKS</b></span><span class="menu-arrow">↘</span></a></li>
+        <li><a href="#/stats"><span class="menu-num">04</span><span><b>MY KRILLION</b></span><span class="menu-arrow">↘</span></a></li>
+        <li><a href="#/friends"><span class="menu-num">05</span><span><b>FRIENDS</b></span><span class="menu-arrow">↘</span></a></li>
+        <li><button id="menuSettingsBtn" type="button"><span class="menu-num">06</span><span><b>SETTINGS</b></span><span class="menu-arrow">↘</span></button></li>
+        <li class="menu-faq"><a href="#/faq"><span class="menu-num">07</span><span><b>FAQ</b></span><span class="menu-arrow">↘</span></a></li>
+      </ul>
+      <ul class="menu-secondary">
+        <li><button id="journalBuddy" type="button">Dive buddy</button></li>
+        <li><a href="#/privacy">PRIVACY</a></li>
+      </ul>
+      <footer class="menu-foot">
+        <span class="menu-status"><i></i> ONE IN A KRILLION</span>
+        <span>LOCAL-ONLY PROGRESS</span>
+      </footer>
+    </nav>
+  </div>
+
+  <!-- SETTINGS -->
+  <dialog id="settingsDialog" class="dialog">
+    <div class="dialog-head">
+      <div>
+        <p class="eyebrow">DIVE CONTROLS</p>
+        <h2 class="dialog-title">SETTINGS</h2>
+      </div>
+      <button id="settingsClose" class="icon-btn" type="button" aria-label="Close settings">
+        <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <div class="setting-row">
+        <div><b>LOW-POWER MODE</b><span>Lighter graphics and fewer background animations.</span></div>
+        <label class="switch">
+          <input id="lowPowerToggle" type="checkbox" />
+          <span class="switch-track" aria-hidden="true"></span>
+          <span class="sr-only">Toggle low-power mode</span>
+        </label>
+      </div>
+      <div class="setting-row">
+        <div><b>COLORBLIND MODE</b><span>Brighter text and more separated tier colors.</span></div>
+        <label class="switch">
+          <input id="colorblindToggle" type="checkbox" />
+          <span class="switch-track" aria-hidden="true"></span>
+          <span class="sr-only">Toggle colorblind mode</span>
+        </label>
+      </div>
+      <div class="setting-row">
+        <div><b>ANSWER CORRECTIONS</b><span>Preview corrected answers before scoring. Off accepts them immediately.</span></div>
+        <label class="switch">
+          <input id="correctionsToggle" type="checkbox" />
+          <span class="switch-track" aria-hidden="true"></span>
+          <span class="sr-only">Toggle answer corrections</span>
+        </label>
+      </div>
+      <div class="setting-row">
+        <div><b>CLEAR REJECTED ENTRIES</b><span>Empty the answer box after a failed attempt.</span></div>
+        <label class="switch">
+          <input id="clearRejectedToggle" type="checkbox" />
+          <span class="switch-track" aria-hidden="true"></span>
+          <span class="sr-only">Toggle clearing rejected entries</span>
+        </label>
+      </div>
+      <div class="setting-row">
+        <div><b>SHARE LINK</b><span>Include a link to this edition in shared results.</span></div>
+        <label class="switch">
+          <input id="shareLinkToggle" type="checkbox" />
+          <span class="switch-track" aria-hidden="true"></span>
+          <span class="sr-only">Toggle share link</span>
+        </label>
+      </div>
+      <div class="setting-row">
+        <div><b>SOUND</b><span>Bleeps, ticks, and tiny fanfares.</span></div>
+        <label class="switch">
+          <input id="soundToggle" type="checkbox" />
+          <span class="switch-track" aria-hidden="true"></span>
+          <span class="sr-only">Toggle sound</span>
+        </label>
+      </div>
+      <div class="setting-row">
+        <div><b>REDUCE MOTION</b><span>Still water. No drifting or transitions.</span></div>
+        <label class="switch">
+          <input id="motionToggle" type="checkbox" />
+          <span class="switch-track" aria-hidden="true"></span>
+          <span class="sr-only">Toggle reduced motion</span>
+        </label>
+      </div>
+      <details id="buddyPicker"><summary>Dive buddy wardrobe</summary><p>Your longest daily streak unlocks buddies permanently on this device.</p><div id="buddyOptions"></div></details>
+      <fieldset class="setting-row setting-row--skins">
+        <legend><b>KRILL COLOR</b><span>A small light in the dark.</span></legend>
+        <div class="skin-picker" id="skinPicker">
+          <button class="skin" type="button" data-skin="coral" aria-label="Coral krill"><span class="skin-dot skin-dot--coral"></span>CORAL</button>
+          <button class="skin" type="button" data-skin="mint" aria-label="Mint krill"><span class="skin-dot skin-dot--mint"></span>MINT</button>
+          <button class="skin" type="button" data-skin="gold" aria-label="Gold krill"><span class="skin-dot skin-dot--gold"></span>GOLD</button>
+        </div>
+      </fieldset>
+      <div class="setting-danger">
+        <div><b>RESET ALL PROGRESS</b><span>Stats, streaks, settings, and history. Gone for good.</span></div>
+        <button id="resetBtn" class="btn btn--danger" type="button">RESET</button>
+      </div>
+      <p class="dialog-note">Progress is stored in this browser only. No accounts. No tracking.</p>
+      <nav class="settings-links" aria-label="More settings links">
+        <a href="#/stats">MY KRILLION →</a>
+        <span title="This offline edition has no account purchases to restore.">RESTORE · NOT AVAILABLE OFFLINE</span>
+        <a href="#/privacy">PRIVACY</a>
+        <a href="#/faq">FAQ</a>
+      </nav>
+    </div>
+  </dialog>
+
+  <!-- CONFIRM -->
+  <dialog id="confirmDialog" class="dialog dialog--confirm">
+    <div class="dialog-head">
+      <div>
+        <p class="eyebrow">HOLD YOUR BREATH</p>
+        <h2 id="confirmTitle" class="dialog-title">LEAVE THE DIVE?</h2>
+      </div>
+    </div>
+    <div class="dialog-body">
+      <p id="confirmBody" class="confirm-body"></p>
+      <div class="confirm-actions">
+        <button id="confirmCancel" class="btn btn--ghost" type="button">STAY DOWN</button>
+        <button id="confirmOk" class="btn btn--danger" type="button">LEAVE</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- DESCENT TRANSITION -->
+  <div id="descendOverlay" class="descend" hidden aria-hidden="true">
+    <div class="descend-inner">
+      <svg class="descend-krill" aria-hidden="true"><use href="#i-krill" /></svg>
+      <p>DESCENDING<span class="descend-dots">…</span></p>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <div class="noscript">Krillion needs JavaScript to dive. Please enable it and refresh.</div>
+  </noscript>
+</body>
+</html>

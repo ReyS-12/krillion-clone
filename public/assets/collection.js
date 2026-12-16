@@ -1,0 +1,72 @@
+// Each row goes from familiar to surprising. Slashes join equivalent spellings.
+const rows = [
+  ["legs","general","Everyday objects","Name a nonliving thing with at least three legs.","Think beyond furniture.",
+   "Chair|Table|Stool",
+   "Desk|Bed|Bench|Sofa/Couch|Coffee table|Dining table|Armchair|Tripod|Stepladder|Dresser|Piano|Lamp|Robot|High chair|Bar stool|Footstool|Folding chair|Office chair|Rocking chair",
+   "Easel|Trestle|Sawhorse|Grand piano|Pool table|Ironing board|Crib/Cot|Bunk bed|Side table|Nightstand|Ottoman|Grill/Barbecue|Bathtub|Camera tripod|Floor lamp|Toy horse|Walker|Cabinet|Ping pong table|Picnic table|Telescope|Sewing machine table|Coat stand|TV stand|Vanity|Bookcase|Dollhouse chair|Dress form|Folding table|Card table|Kitchen island|Display case|Garden bench|Patio table|Tripod lamp|Three legged stool|Toy spider|Stuffed dog|Four poster bed",
+   "Harpsichord|Spider robot|Clawfoot tub|Music stand|Spinning wheel|Marimba|Cymbal stand|Knitting machine stand|Timpani|Trivet|Potjie pot|Drum throne|Pedal steel guitar",
+   "Surveyor’s tripod/Surveying tripod/Survey tripod","Three adjustable legs hold surveying instruments level on uneven ground."],
+  ["shell","general","Food","Name a food that comes in a shell.","Consider the sea, the farm and the pantry.",
+   "Egg/Eggs|Peanut|Walnut",
+   "Pistachio/Pistachio nut|Almond|Crab|Lobster|Oyster|Clam|Shrimp/Prawn|Coconut|Nut|Taco|Pecan|Mussel|Hard boiled egg|Chicken egg",
+   "Hazelnut/Filbert|Chestnut|Macadamia/Macadamia nut|Brazil nut|Pine nut|Sunflower seed|Pumpkin seed|Scallop|Snail/Escargot|Cashew|Quail egg|Duck egg|Goose egg|Ostrich egg|Crawfish/Crayfish|Tortilla taco|Blue crab|Snow crab|King crab|Soft shell crab|Littleneck clam|Edamame|Hard shell taco|Cannoli",
+   "Razor clam|Abalone|Cockle|Conch|Whelk|Langoustine|Periwinkle|Dungeness crab|Stone crab|Hickory nut|Black walnut|Quahog|Sea urchin",
+   "Geoduck/Geoduck clam/King clam","A geoduck’s long siphon can stretch far beyond its shell."],
+  ["plumage","general","Wildlife","Name a bird with black and white feathers.","Other colors are allowed too.",
+   "Penguin|Magpie|Puffin",
+   "Woodpecker|Seagull/Gull|Zebra finch|Bald eagle|Swan|Ostrich|Duck|Goose|Pigeon|Toucan|Chickadee|Stork|Pelican|Chicken",
+   "Pied wagtail|Great tit|Pied flycatcher|Common loon/Loon|Canada goose|King penguin|Emperor penguin|Atlantic puffin|Downy woodpecker|Hairy woodpecker|Great spotted woodpecker|White stork|Australian magpie|Eurasian magpie|Black capped chickadee|Razorbill|Oystercatcher|Adelie penguin|Gentoo penguin|Chinstrap penguin|Black swan|Bobolink|Lapwing|Albatross|Mallard|Common murre|African penguin|Blue jay|Killdeer|Carolina chickadee",
+   "Black-and-white warbler|Black necked stilt|Black skimmer|Pied kingfisher|Barnacle goose|Black guillemot|Little auk/Dovekie|Common eider|American avocet|White wagtail|Great auk|Black phoebe",
+   "Pied avocet/Eurasian avocet","The pied avocet sweeps an upturned bill through shallow water."],
+  ["helmet","sports","Places","Name a place where people wear helmets.","Think of jobs and sports.",
+   "Construction site/Building site|Football field|Bike park",
+   "Road/Street|Bike lane|Bike path|Skatepark|Hockey rink/Ice rink|Baseball field|Stadium|Ski slope|Race track/Racetrack|Playground|Motorcycle track|Skating rink|Mine|Mountain|Bike trail|Football stadium",
+   "Factory|Skate ramp|Go kart track|Mountain bike trail|Climbing gym|Rock climbing wall|Ski resort|Ice hockey arena|Cricket pitch|Baseball diamond|Batting cage|Horse farm|Riding school|Stable|Dirt bike track|Motocross track|Fire scene|Cave|Coal mine|Quarry|Shipyard|Oil rig|Airfield|Cockpit|Space station|Space|Moon|Lacrosse field|BMX track|Polo field|Snowboard park|Highway|Bobsled track|Luge track|Roller derby rink|Kayaking course|Halfpipe|Fencing piste|Zipline course",
+   "Velodrome|Ski jump|Equestrian arena|Wind tunnel|Whitewater course|Speed skating oval|Pit lane|Ice climbing wall|Skate bowl|Short track rink",
+   "Skeleton track/Skeleton racing track","Skeleton racers slide headfirst down a winding ice track."],
+  ["winds","music","Music","Name a musical instrument you blow into.","Think of brass, woodwinds and pocket instruments.",
+   "Flute|Trumpet|Saxophone/Sax",
+   "Clarinet|Trombone|Tuba|Recorder|Harmonica|French horn|Oboe|Piccolo|Bagpipes/Bagpipe|Kazoo|Whistle|Horn",
+   "Bass clarinet|Alto saxophone/Alto sax|Tenor saxophone/Tenor sax|Soprano saxophone/Soprano sax|Baritone saxophone/Baritone sax|Cornet|Sousaphone|Euphonium|Bugle|Pan flute/Panpipes|Ocarina|Didgeridoo|Melodica|Fife|Tin whistle|Slide whistle|Bass flute|Bass trombone|English horn/Cor anglais|Baritone horn|Vuvuzela|Bamboo flute|Alto flute|Shofar|Conch shell/Conch",
+   "Bassoon|Contrabassoon|Flugelhorn|Shakuhachi|Bansuri|Duduk|Shawm|Crumhorn|Dizi|Alphorn|Bass trumpet|Shehnai|Dulcian|Sarrusophone|Mellophone",
+   "Serpent/Serpent horn","This winding wooden instrument has a mouthpiece and finger holes."],
+  ["ball","sports","Sports","Name a sport played with a ball.","The ball need not be round.",
+   "Soccer/Football|Basketball|Baseball",
+   "Tennis|Golf|Volleyball|American football/NFL|Rugby|Cricket|Softball|Table tennis/Ping pong|Bowling|Water polo|Handball|Dodgeball|Kickball|Lacrosse|Pickleball|Beach volleyball",
+   "Squash|Racquetball|Field hockey|Pool/Billiards|Snooker|Polo|Netball|Bocce/Bocce ball|Futsal|Australian rules football/Aussie rules|Gaelic football|Rugby league|Rugby union|Beach soccer|Tee ball/T ball|Wiffle ball|Padel|Four square|Hurling|Rounders|Croquet|Wall ball|Pétanque|Bandy|Floorball|Goalball|Soft tennis|Roller hockey|Korfball|Broomball|Baseball5",
+   "Jai alai|Sepak takraw|Bossaball|Cycle ball|Canoe polo|Tchoukball|Blind football|Pelota|Pesäpallo|Boccia|Horseball|Footvolley|Rugby sevens|Footgolf",
+   "Underwater rugby/UW rugby","The water-filled ball sinks so players can pass it underwater."],
+  ["ends-a","geography","Geography","Name a country whose English name ends in A.","Use the short English name, not an abbreviation.",
+   "Canada|China|India",
+   "Australia|Austria|Argentina|Russia|South Africa|Kenya|Jamaica|Colombia|Cuba|Nigeria|Indonesia|South Korea|North Korea|Costa Rica|Saudi Arabia",
+   "Algeria|Angola|Armenia|Albania|Bolivia|Bosnia and Herzegovina/Bosnia|Botswana|Bulgaria|Cambodia|Croatia|Czechia|Estonia|Ethiopia|Georgia|Ghana|Guatemala|Latvia|Libya|Lithuania|Malaysia|Malta|Moldova|Mongolia|Namibia|Nicaragua|Panama|Romania|Serbia|Slovakia|Slovenia|Somalia|Sri Lanka|Syria|Tanzania|Tunisia|Uganda|Venezuela|Zambia|Dominica|Papua New Guinea|Andorra",
+   "Guyana|Antigua and Barbuda|Eritrea|Equatorial Guinea|Gambia/The Gambia|Grenada|Guinea|Liberia|Mauritania|Micronesia|North Macedonia|Rwanda|Samoa|Tonga",
+   "Saint Lucia/St Lucia","Saint Lucia is an island country in the eastern Caribbean."],
+  ["tree","general","Fruit","Name a fruit that grows on a tree.","Citrus and stone fruits both count.",
+   "Apple|Orange|Pear",
+   "Mango|Cherry|Peach|Lemon|Lime|Plum|Coconut|Apricot|Grapefruit|Avocado|Fig|Olive|Pomegranate|Guava|Tangerine|Nectarine",
+   "Lychee/Litchi|Durian|Jackfruit|Date|Pomelo|Mulberry|Starfruit/Carambola|Mandarin/Mandarin orange|Papaya|Clementine|Kumquat|Persimmon|Rambutan|Breadfruit|Blood orange|Crabapple|Asian pear|Longan|Mangosteen|Tamarind|Soursop|Custard apple|Satsuma|Yuzu|Pawpaw|Damson|Loquat|Sapodilla",
+   "Quince|Medlar|Cherimoya|Feijoa|Ackee|Marula|Salak|Miracle fruit|Buddha’s hand|Langsat|Bael|Jujube|Bilimbi|White sapote",
+   "Jabuticaba/Jaboticaba","This fruit grows directly on the tree’s trunk and branches."],
+  ["kn","lexicon","Wordplay","Name a word that starts with KN.","The first two letters matter, even when one is silent.",
+   "Knee|Knife|Knight",
+   "Know|Knowledge|Knock|Knot|Knit|Knitting|Kneel|Knuckle|Knob|Knew|Known|Knives|Knuckles|Knitted|Knelt|Knocks|Knees",
+   "Knead|Kneecap|Knack|Knightly|Knoll|Knotty|Knave|Knocker|Knighthood|Knockout|Knockoff|Knockdown|Kneeling|Kneaded|Knowing|Knowingly|Knickknack|Knotted|Knitter|Knockabout|Knobby|Knighted|Kneepad|Knocking|Knuckleball|Knockback|Kneeboard|Knitwear|Knowledgeable|Knackwurst|Knucklehead|Kneehole",
+   "Knapsack|Knell|Knuckleballer|Kneadable|Knighthoods|Knurl|Knurled|Knout|Knavish|Knucklebone|Knapweed|Knish|Knickerbockers|Knobbly|Knotweed",
+   "Knurling","Knurling makes a patterned texture that improves grip."],
+  ["boats","geography","Transport","Name a vehicle that travels on water.","Human-powered craft count too.",
+   "Boat|Ship|Sailboat/Sailing boat",
+   "Canoe|Kayak|Speedboat|Yacht|Ferry/Ferryboat|Cruise ship|Jet ski|Raft|Motorboat|Submarine|Rowboat|Fishing boat|Dinghy|Paddle boat|Houseboat|Catamaran",
+   "Gondola|Barge|Tugboat/Tug|Steamboat|Steamship|Cargo ship|Container ship|Pontoon boat|Lifeboat|Water taxi|Water bus|Hovercraft|Ocean liner|Schooner|Sloop|Trawler|Dragon boat|Longboat|Cutter|Oil tanker|Tanker|Icebreaker|Outrigger canoe|Paddle steamer|Pedalo|Skiff|Canal boat|Punt|Seaplane|Floatplane|Ketch|Dory|Longship|Paddleboard|Surfboard|Sailboard",
+   "Hydrofoil|Trimaran|Dhow|Junk|Sampan|Galleon|Clipper|Kayak catamaran|Scow|Pirogue|Felucca|Yawl|Wherry|Gondola ferry|Hoverbarge|Narrowboat|Reed boat",
+   "Coracle","A traditional Welsh coracle uses a single paddle for steering and propulsion."]
+];
+
+export const collection = rows.map(([id, category, subject, prompt, hint, ...groups]) => {
+  const note = groups.pop();
+  const answers = groups.flatMap((list,index) => list.split("|").map(entry => {
+    const [name,...aliases] = entry.split("/");
+    return {name, aliases, tier:["plankton","school","rare","deep","one"][index], ...(index===4?{note}:{})};
+  }));
+  return {id:"tide-"+id,category,subject,prompt,hint,answers,origin:"original"};
+});

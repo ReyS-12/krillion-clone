@@ -1,0 +1,13 @@
+{
+  "name": "krillion",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Krillion \u2014 a daily rare-answer trivia dive. Zero-build static site for Cloudflare Pages.",
+  "scripts": {
+    "start": "python3 -m http.server 4173 -d public",
+    "serve": "python3 -m http.server 4173 -d public",
+    "build": "python3 build-release.py",
+    "test": "node --test tests/*.test.mjs"
+  }
+}
