@@ -37,27 +37,40 @@ export function saveCard(data,label,rank){
  const canvas=document.createElement("canvas");
  canvas.width=1080;canvas.height=1350;
  const c=canvas.getContext("2d");
- const ink="#112f45",sea="#156961";
- function write(value,x,y,size,font,color=ink,max=906){
+ const paper="#eafcff",cyan="#63e8ff",pink="#ff6b9d",muted="#8db5c4";
+ function write(value,x,y,size,font,color=paper,max=920){
    c.fillStyle=color;c.font=font.replace("@",size+"px");c.fillText(value,x,y,max);
  }
- const serif="bold @ Georgia,serif",sans="600 @ Arial,sans-serif";
- c.fillStyle="#f9f6ec";c.fillRect(0,0,1080,1350);
- write("Krillion",80,128,76,serif);
- write(label,83,200,28,sans,sea);
- write(data.score+" pts",75,370,144,serif);
- write(rank,82,443,40,sans,sea);
+ const pixel="bold @ 'Courier New',monospace";
+ /* layered deep-sea bands (kept to fillRect so the card also renders in test stubs) */
+ ["#0d2440","#0a1c34","#08172b","#061222","#040d1a","#030912"].forEach((col,i)=>c.fillRect(0,i*225,1080,225));
+ for(let y=0;y<1350;y+=6){c.fillStyle="rgba(255,255,255,0.028)";c.fillRect(0,y,1080,2);}
+ c.fillStyle="rgba(99,232,255,0.4)";
+ c.fillRect(36,36,1008,4);c.fillRect(36,1310,1008,4);c.fillRect(36,36,4,1278);c.fillRect(1040,36,4,1278);
+ write("KRILLION",80,162,64,pixel,cyan);
+ write("THE DAILY DIVE",84,202,22,pixel,muted);
+ write(label,84,258,24,pixel,pink,900);
+ write(data.score+" pts",74,404,128,pixel,paper,930);
+ write(rank,82,470,40,pixel,cyan,900);
  const hero=new Image();
  hero.onload=()=>{
-   c.drawImage(hero,0,480,1080,420);
-   const colors={one:"#945512",deep:"#6e427e",rare:"#285994",school:"#196a5e",plankton:"#4f6171",clever:"#a45946"};
+   c.fillStyle="rgba(4,12,24,0.45)";c.fillRect(60,520,960,340);
+   hero&&c.drawImage(hero,0,520,1080,340);
+   c.fillStyle="rgba(99,232,255,0.35)";
+   c.fillRect(60,520,960,3);c.fillRect(60,857,960,3);c.fillRect(60,520,3,340);c.fillRect(1017,520,3,340);
+   c.fillStyle="rgba(8,24,42,0.92)";c.fillRect(72,908,936,352);
+   c.fillStyle="rgba(99,232,255,0.28)";
+   c.fillRect(72,908,936,3);c.fillRect(72,1257,936,3);c.fillRect(72,908,3,352);c.fillRect(1005,908,3,352);
+   const colors={one:"#ffd166",deep:"#c9a7ff",rare:"#63e8ff",school:"#6ef0c8",plankton:"#a9c6d6",clever:"#ff9d7a"};
    const rows=["plankton","school","rare","deep","one"];
    if(data.results.some(r=>r.tier==="clever"))rows.splice(1,0,"clever");
+   const top=rows.length>5?944:968;
    rows.forEach((k,i)=>{
-     const y=946+i*57;
-     write(TIERS[k].label,84,y,30,sans,colors[k]);
-     write("× "+data.results.filter(r=>r.tier===k).length,880,y,30,sans);
+     const y=top+i*50;
+     write(TIERS[k].label.toUpperCase(),100,y,24,pixel,colors[k],640);
+     write("× "+data.results.filter(r=>r.tier===k).length,872,y,24,pixel,paper,110);
    });
+   write("ONE IN A KRILLION",84,1300,16,pixel,muted,500);
    const a=document.createElement("a");a.href=canvas.toDataURL();a.download="Krillion-"+(data.key||data.mode)+".png";
    document.body.append(a);a.click();a.remove();
  };

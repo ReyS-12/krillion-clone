@@ -1,7 +1,7 @@
 /* Krillion — pure game rules, scoring, dates, and answer matching.
    No DOM access here so every rule can be unit-tested with Node. */
 
-export const SITE_EPOCH_UTC = Date.UTC(2026, 0, 1);
+export const SITE_EPOCH_UTC = Date.UTC(2026, 6, 16);
 export const DAY_MS = 86400000;
 
 export const TIERS = {

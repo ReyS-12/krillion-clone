@@ -77,10 +77,10 @@ test("day arithmetic crosses months and leap days", () => {
 });
 
 test("dive numbers count from the site epoch", () => {
-  assert.equal(diveNumber("2026-01-01"), 1);
-  assert.equal(diveNumber("2026-12-16"), 350);
-  assert.equal(diveNumber("2025-12-31"), 1);
-  assert.equal(diveNumber("2026-12-08"), Math.floor((Date.UTC(2026, 11, 8) - Date.UTC(2026, 0, 1)) / DAY_MS) + 1);
+  assert.equal(diveNumber("2026-07-16"), 1);
+  assert.equal(diveNumber("2026-12-16"), 154);
+  assert.equal(diveNumber("2026-07-15"), 1);
+  assert.equal(diveNumber("2026-12-08"), Math.floor((Date.UTC(2026, 11, 8) - Date.UTC(2026, 6, 16)) / DAY_MS) + 1);
   assert.equal(diveNumber("garbage"), 1);
 });
 

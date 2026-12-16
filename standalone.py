@@ -10,7 +10,7 @@ def embed(path, mime):
 page = (root/"index.html").read_text()
 page = re.sub(r'  <link rel="(?:canonical|preload|manifest|stylesheet)"[^>]+>\n', '', page)
 page = page.replace('<script type="module" src="/assets/app.js"></script>', '')
-css = '\n'.join((root/'assets'/f).read_text() for f in ('styles.css','reef.css','journal.css'))
+css = (root/'assets'/'ocean.css').read_text()
 for font in (root/"assets/fonts").glob("*.woff2"):
     css = css.replace('/assets/fonts/'+font.name,embed('assets/fonts/'+font.name,'font/woff2'))
 css = css.replace('/horizon.svg',embed('horizon.svg','image/svg+xml'))

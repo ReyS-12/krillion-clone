@@ -30,7 +30,7 @@ import {
   PACK_BY_ID,
   contentIssues,
 } from "./content.js";
-import {setFor, icon, saveCard} from "./journal.js";
+import {setFor, saveCard} from "./journal.js";
 import {collection} from "./collection.js";
 import {PROMPT_BY_ID} from "./content.js";
 import { OceanScene } from "./scene.js";
@@ -138,8 +138,24 @@ const el = {
   confirmBody: $("#confirmBody"),
   confirmCancel: $("#confirmCancel"),
   confirmOk: $("#confirmOk"),
-  descendOverlay: $("#descendOverlay"),
   toast: $("#toast"),
+  completedDives: $("#completedDives"),
+  buddyList: $("#buddyList"),
+  buddyProgress: $("#buddyProgress"),
+  unlimitedNumber: $("#unlimitedNumber"),
+  openUnlimitedLog: $("#openUnlimitedLog"),
+  unlimitedLogDialog: $("#unlimitedLogDialog"),
+  unlimitedLogList: $("#unlimitedLogList"),
+  unlimitedLogClose: $("#unlimitedLogClose"),
+  unlimitedLogStart: $("#unlimitedLogStart"),
+  partyRulesDialog: $("#partyRulesDialog"),
+  partyRulesClose: $("#partyRulesClose"),
+  partyRulesOk: $("#partyRulesOk"),
+  partyHowBtn: $("#partyHowBtn"),
+  buddyGrid: $("#buddyGrid"),
+  partyName: $("#partyName"),
+  promptCard: $("#promptCard"),
+  waterZone: $("#waterZone"),
 };
 
 let state = loadState();
@@ -504,7 +520,7 @@ function modeLabelFor(result) {
   if (result.mode === "daily") return "THE DAILY DIVE";
   if (result.mode === "archive") return "THE ARCHIVE";
   if (result.mode === "pack") return `${(result.packName ?? "THEMED").toUpperCase()} PACK`;
-  if (result.mode === "party") return "PUFFER PARTY";
+  if (result.mode === "party") return "PUFFER PRACTICE";
   if (result.mode === "unlimited") return "ENDLESS DIVE";
   return "THE DAILY DIVE";
 }
@@ -555,38 +571,19 @@ function renderTierTable(target) {
 
 /* ------------------------------ home ------------------------------ */
 
-let chosenPack="";
-const hubPacks=[{id:"",name:"Daily mix"},{id:"originals",name:"Tide I",prompts:collection.slice(0,7)},{id:"originals2",name:"Tide II",prompts:collection.slice(3)},...PACKS];
-const pick=$("#packSelect");
-pick.replaceChildren(...hubPacks.map(p=>new Option(({lexicon:"Words",movies:"Movies"})[p.id]||p.name,p.id)));
-pick.onchange=()=>{chosenPack=pick.value;renderHome()};
-$("#dismissCatch").onclick=()=>$("#pastCatch").close();
-$("#journalBuddy").onclick=()=>{closeMenu();openWardrobe()};
-$("#downloadCatch").onclick=()=>saveCard(lastResult,el.resultMode.textContent,el.resultTitle.textContent);
-$(".journal-share").prepend(el.shareBtn);
-let visibleSet=[];
-const hub=$("#diveCards");
-function renderHome() {
-  const key = todayKey();
-  const record = state.dailyHistory[key];
-  const draft = loadDraft();
-  const played = record?.results || (draft?.key===key ? draft.results : []);
-  const results=chosenPack?[]:played;
-  const gameDate=new Date(key+"T12:00:00Z");
-  $("#journalDate").textContent=gameDate.toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric",timeZone:"UTC"});
-  $("#journalScore").textContent=totalScore(played);
-  $("#journalStreak").textContent=state.stats.lastDailyKey===key||state.stats.lastDailyKey===addDaysToKey(key,-1)?state.stats.streak:0;
-  $("#homeDiveNo").textContent="Dive No. "+padDiveNumber(diveNumber(key));
-  $("#listTitle").textContent=chosenPack?"Practice prompts":"Today’s prompts";
-  $("#journalCount").textContent=results.length+" / 7";
-  const daily=record?record.results.map(e=>PROMPT_BY_ID.get(e.promptId)||{...e,id:e.promptId}):setFor(key,draft);
-  visibleSet = hubPacks.find(p=>p.id===chosenPack)?.prompts || (chosenPack?pickPackPrompts(PROMPTS,chosenPack,key):daily);
-  const next=results.length;
-  hub.innerHTML=visibleSet.map((q,i)=>{
-    const entry=results[i],current=i===next;
-    const status=entry?'<span class="logged">'+entry.points+' pts <b>✓</b></span>':current?'<span class="go">'+(played.length&&!chosenPack?'Continue':'Start dive')+' <span>→</span></span>':'<span class="forward">→</span>';
-    return '<button type="button" '+(current?'id="dailyCta" ':'')+'data-slot="'+i+'" class="dive-row '+(entry?'done':current?'first':'')+'"><span class="row-no">'+String(i+1).padStart(2,"0")+'</span>'+icon(q)+'<span class="row-prompt">'+escapeHtml(q.prompt)+'</span>'+status+'</button>';
-  }).join("")+(record&&!chosenPack?'<button class="all-results" id="dailyCta">See The Catch →</button>':'');
+$("#downloadCatch").onclick = () =>
+  saveCard(lastResult, el.resultMode.textContent, el.resultTitle.textContent);
+
+function unlimitedRunNumber() {
+  return (state.unlimited?.runs ?? 0) + 1;
+}
+
+function updateUnlimitedNumber() {
+  if (el.unlimitedNumber) el.unlimitedNumber.textContent = `ENDLESS DIVE #${unlimitedRunNumber()}`;
+}
+
+function renderChallengeBanner(record) {
+  if (!el.challengeBanner) return;
   if (pendingChallenge !== null) {
     el.challengeBanner.hidden = false;
     const target = `${pendingChallenge} PTS · ${formatDepthFromScore(pendingChallenge)}`;
@@ -598,11 +595,40 @@ function renderHome() {
   } else {
     el.challengeBanner.hidden = true;
   }
+}
 
+function renderHome() {
+  const key = todayKey();
+  const record = state.dailyHistory[key];
+  const draft = loadDraft();
+  const draftActive = !record && draft?.key === key && Array.isArray(draft.results) && draft.results.length > 0;
+
+  if (el.homeDiveNo) el.homeDiveNo.textContent = `DIVE #${padDiveNumber(diveNumber(key))}`;
+  if (el.dailyCtaLabel) {
+    el.dailyCtaLabel.textContent = record
+      ? "VIEW TODAY'S RESULT"
+      : draftActive
+        ? "CONTINUE THE DESCENT"
+        : "BEGIN DESCENT";
+  }
+  if (el.dailyNote) {
+    const score = record ? record.score : draftActive ? totalScore(draft.results) : 0;
+    el.dailyNote.textContent = record
+      ? `TODAY'S DIVE IS LOGGED · ${score} PTS · ${formatDepthFromScore(score)}`
+      : draftActive
+        ? `DIVE IN PROGRESS · ${score} PTS · THE CLOCK WAITS WHERE YOU LEFT IT`
+        : "ONE DIVE PER DAY · NO SECOND CHANCES";
+    el.dailyNote.classList.toggle("daily-note--done", Boolean(record));
+  }
+  if (el.dailyCta) el.dailyCta.classList.toggle("is-complete", Boolean(record));
+  renderChallengeBanner(record);
   renderTierTable(el.homeTierTable);
   renderTierTable(el.faqTierTable);
+  updateUnlimitedNumber();
   setSceneDepth(0);
 }
+
+el.dailyCta?.addEventListener("click", onDailyCta);
 
 function onDailyCta() {
   const key = todayKey();
@@ -622,28 +648,6 @@ function onDailyCta() {
   }
   startDaily();
 }
-
-hub.onclick=e=>{
-  const btn=e.target.closest("button");
-  if(!btn)return;
-  if(!btn.dataset.slot)return onDailyCta();
-  const index=Number(btn.dataset.slot);
-  const key=todayKey(),draft=loadDraft();
-  const played=chosenPack?[]:state.dailyHistory[key]?.results||(draft?.key===key?draft.results:[]);
-  if(played[index]){
-    const r=played[index];
-    $("#caught").innerHTML="<small>The Catch · "+(index+1)+" / 7</small><h2>"+escapeHtml(r.prompt)+"</h2><p>"+escapeHtml(r.answer||(r.timedOut?"Time expired":"Skipped"))+"</p><b>"+(TIERS[r.tier]?.label||"Miss")+" · "+r.points+" pts</b>";
-    $("#pastCatch").showModal();
-    return;
-  }
-  const ordered=visibleSet.slice();
-  if(!chosenPack&&draft?.key===key&&draft.index===played.length&&index!==played.length){
-    toast("Continue the timed prompt first.");return;
-  }
-  ordered.splice(played.length,0,...ordered.splice(index,1));
-  if(chosenPack)startPack(chosenPack,ordered);
-  else startDaily(ordered);
-};
 
 /* ------------------------------ archive ------------------------------ */
 
@@ -676,23 +680,139 @@ el.archiveList?.addEventListener("click", (event) => {
 
 /* ------------------------------ packs ------------------------------ */
 
+const PACK_UI = {
+  lexicon: {
+    tag: "FREE FOR NOW · BETA",
+    sub: n => `${n} entries · 7 per dive · fill the notebook, word by word`,
+    cta: "OPEN THE NOTEBOOK →",
+  },
+  movies: {
+    tag: "NOW SHOWING",
+    sub: n => `${n} pictures · 7 per dive · a night drive down the boulevard`,
+    cta: "TAKE THE DRIVE →",
+  },
+  sports: {
+    tag: "GAME ON",
+    sub: n => `${n} games · 7 per dive · run the gauntlet, court to podium`,
+    cta: "TAKE THE TUNNEL ↓",
+  },
+  geography: {
+    tag: "PASSPORT READY",
+    sub: n => `${n} expeditions · 7 per dive · around the world in seven answers`,
+    cta: "SET OUT →",
+  },
+  music: {
+    tag: "LOCAL EDITION",
+    sub: n => `${n} tracks · 7 per dive · from the charts to the deep cuts`,
+    cta: "DROP THE NEEDLE →",
+  },
+};
+
+function packArt(id) {
+  const R = (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
+  let inner = "";
+  if (id === "lexicon") {
+    inner += R(0, 0, 216, 30, "#1a2457") + R(0, 30, 216, 10, "#151d49") + R(0, 40, 216, 28, "#131c46");
+    inner += R(0, 68, 216, 16, "#6d4326") + R(0, 68, 216, 2, "#9a663a") + R(0, 76, 216, 1, "#4b2b18") + R(28, 70, 7, 1, "#4b2b18") + R(140, 74, 10, 1, "#4b2b18");
+    for (let i = 0; i < 16; i += 1) inner += R((i * 53 + 11) % 210, (i * 17 + 3) % 26, 1, 1, i % 3 ? "#8fb4ff" : "#ffe58e");
+    inner += R(62, 48, 44, 16, "#d9d3ad") + R(110, 48, 44, 16, "#d9d3ad");
+    inner += R(60, 50, 48, 14, "#f7f2dc") + R(108, 50, 48, 14, "#f7f2dc");
+    inner += R(66, 52, 40, 1, "#c9c2a0") + R(66, 55, 36, 1, "#c9c2a0") + R(66, 58, 39, 1, "#c9c2a0") + R(112, 52, 40, 1, "#c9c2a0") + R(112, 55, 36, 1, "#c9c2a0") + R(112, 58, 38, 1, "#c9c2a0");
+    inner += R(107, 48, 2, 17, "#9a7a3f") + R(105, 64, 6, 3, "#492c5c") + R(107, 66, 2, 2, "#f0b93e");
+    inner += R(108, 40, 2, 8, "#ffd05a") + R(110, 35, 2, 6, "#ffd05a") + R(112, 30, 2, 6, "#ffd05a") + R(114, 26, 2, 5, "#ffe58e") + R(112, 24, 2, 2, "#fff3bc") + R(107, 44, 2, 3, "#f0a93e");
+    inner += R(166, 56, 14, 12, "#2a1c12") + R(168, 52, 10, 4, "#d9a441") + R(170, 49, 6, 3, "#f0c45a") + R(169, 58, 8, 6, "#5a3a23") + R(171, 59, 1, 4, "#8f6a48");
+    inner += R(34, 52, 8, 16, "#f3e8c4") + R(36, 48, 4, 4, "#ffe58e") + R(37, 45, 2, 3, "#ffb347") + R(30, 66, 16, 3, "#8d5a2c");
+    inner += R(0, 22, 216, 4, "#0d1436") + R(0, 40, 216, 1, "#2b3670");
+    inner += R(12, 34, 10, 2, "#3a4a8f") + R(14, 30, 2, 10, "#3a4a8f") + R(10, 32, 4, 4, "#ff6b9e") + R(16, 32, 4, 4, "#63e8ff");
+    inner += R(190, 34, 10, 2, "#3a4a8f") + R(194, 30, 2, 10, "#3a4a8f") + R(190, 33, 4, 4, "#ffd166");
+  } else if (id === "movies") {
+    [["#1b1240", 0, 18], ["#321a5a", 18, 14], ["#5a216f", 32, 12], ["#8f2f7b", 44, 10], ["#cf4a86", 54, 8], ["#ff8a6b", 62, 6]].forEach(([c, y, h]) => { inner += R(0, y, 216, h, c); });
+    for (let i = 0; i < 22; i += 1) inner += R((i * 47 + 7) % 212, (i * 13 + 2) % 48, 1, 1, i % 3 ? "#ffe8f4" : "#9be8ff");
+    inner += R(0, 64, 216, 6, "#1a0f33");
+    for (let x = 0; x < 216; x += 4) { const h = Math.max(2, 6 + Math.round(6 * Math.sin(x * 0.05) + 4 * Math.sin(x * 0.11 + 1))); inner += R(x, 68 - h, 4, h, "#160c2c"); }
+    inner += R(0, 68, 216, 16, "#0b0719");
+    for (let j = 0; j < 46; j += 2) {
+      const w = 2 + j * 0.28;
+      inner += R(Math.round(12 + j * 0.45), 68 - Math.round(j * 0.95), Math.round(w), 2, "rgba(96,232,255,0.42)");
+      inner += R(Math.round(204 - j * 0.45) - Math.round(w), 68 - Math.round(j * 0.95), Math.round(w), 2, "rgba(255,107,158,0.34)");
+    }
+    inner += R(70, 44, 76, 22, "#120a24") + R(72, 42, 72, 2, "#ffd166") + R(72, 66, 72, 2, "#ffd166");
+    inner += R(68, 46, 2, 18, "#ffd166") + R(146, 46, 2, 18, "#ffd166");
+    for (let i = 0; i < 9; i += 1) { inner += R(74 + i * 8, 40, 2, 2, i % 2 ? "#ff6b9e" : "#63e8ff"); inner += R(74 + i * 8, 67, 2, 2, i % 2 ? "#63e8ff" : "#ff6b9e"); }
+    const glyphs = [
+      [[0, 4], [1, 4], [2, 4], [0, 5], [0, 6], [0, 7], [1, 7], [2, 7]],
+      [[1, 4], [1, 5], [1, 6], [1, 7]],
+      [[0, 4], [1, 4], [2, 4], [2, 5], [1, 6], [0, 7], [1, 7], [2, 7]],
+      [[0, 4], [1, 4], [2, 4], [0, 5], [2, 5], [0, 6], [2, 6], [0, 7], [1, 7], [2, 7]],
+      [[0, 4], [2, 4], [0, 5], [1, 5], [2, 5], [0, 6], [1, 6], [2, 6], [0, 7], [2, 7]],
+      [[1, 4], [0, 5], [2, 5], [1, 6], [0, 7], [2, 7]],
+    ];
+    glyphs.forEach((g, gi) => g.forEach(([gx, gy]) => { inner += R(82 + gi * 9 + gx * 2, 49 + gy * 2, 2, 2, "#ffe8a3"); }));
+    for (let x = 106; x < 112; x += 2) inner += R(x, 75, 1, 1, "#ffd166");
+  } else if (id === "sports") {
+    [["#062b33", 0, 16], ["#0a3d42", 16, 16], ["#0d4c4c", 32, 12], ["#11605a", 44, 10]].forEach(([c, y, h]) => { inner += R(0, y, 216, h, c); });
+    inner += R(0, 50, 216, 12, "#071f2a");
+    for (let i = 0; i < 40; i += 1) inner += R(4 + i * 5, 52 + (i % 3) * 2, 3, 2, i % 4 === 0 ? "#2a6d76" : "#184451");
+    inner += R(0, 62, 216, 22, "#0f7a5a") + R(0, 62, 216, 2, "#1aa377");
+    for (let i = 0; i < 8; i += 1) inner += R(10 + i * 28, 64, 2, 20, "rgba(220,255,245,0.35)");
+    inner += R(100, 68, 16, 10, "#f4fff9") + R(103, 71, 10, 4, "#7a4a22");
+    [26, 190].forEach((x) => {
+      inner += R(x, 26, 2, 32, "#0a1c28") + R(x - 8, 18, 18, 8, "#12303e");
+      for (let i = 0; i < 3; i += 1) for (let j = 0; j < 2; j += 1) inner += R(x - 6 + i * 5, 20 + j * 3, 3, 2, "#fff6c4");
+      for (let j = 0; j < 20; j += 1) inner += R(x - 10 + Math.round(j * 0.2), 28 + Math.round(j * 1.7), 20 - Math.round(j * 0.7), 1, "rgba(205,255,225,0.13)");
+    });
+    inner += R(78, 24, 60, 16, "#0a1c28") + R(80, 26, 56, 12, "#12394a") + R(86, 30, 10, 2, "#ffd166") + R(102, 29, 2, 4, "#ffd166") + R(108, 30, 10, 2, "#63e8ff") + R(124, 29, 2, 4, "#63e8ff") + R(84, 36, 48, 1, "#2f6f7d");
+  } else if (id === "geography") {
+    [["#081b3d", 0, 22], ["#0c2a55", 22, 22], ["#123c6e", 44, 20], ["#1a5388", 64, 20]].forEach(([c, y, h]) => { inner += R(0, y, 216, h, c); });
+    for (let i = 0; i < 14; i += 1) inner += R((i * 59 + 5) % 212, (i * 19 + 3) % 30, 1, 1, i % 2 ? "#bfe8ff" : "#ffe58e");
+    const cx = 78, cy = 42;
+    for (let j = -28; j <= 28; j += 2) { const half = Math.round(Math.sqrt(Math.max(0, 29 * 29 - j * j))); inner += R(cx - half, cy + j, half * 2, 2, "#1f6fb0"); }
+    const land = [[-18, -18, 14, 8], [-22, -10, 10, 10], [-10, -6, 8, 6], [-4, -20, 8, 6], [6, -14, 10, 8], [2, -2, 10, 8], [12, 4, 8, 10], [-12, 6, 8, 6], [-24, 2, 6, 6], [16, -22, 8, 4]];
+    land.forEach(([dx, dy, w, h]) => { inner += R(cx + dx, cy + dy, w, h, "#4fbf7a"); inner += R(cx + dx, cy + dy, w, 2, "#8ee39f"); });
+    inner += R(166, 18, 2, 48, "#ffd166") + R(143, 42, 48, 2, "#ffd166");
+    for (let i = 0; i < 10; i += 1) { inner += R(166 - i, 42 - i, 2, 2, "#ff6b9e"); inner += R(166 + i, 42 + i, 2, 2, "#ff6b9e"); inner += R(166 - i, 42 + i, 2, 2, "#63e8ff"); inner += R(166 + i, 42 - i, 2, 2, "#63e8ff"); }
+    inner += R(162, 34, 10, 10, "#fff3bc") + R(165, 37, 4, 4, "#ffd166");
+    for (let i = 0; i < 12; i += 1) inner += R(104 + i * 4, 22 - Math.round(Math.sin(i * 0.45) * 6), 2, 2, "rgba(255,255,255,0.55)");
+    inner += R(166, 12, 8, 2, "#ffffff") + R(170, 10, 2, 6, "#ffffff") + R(172, 9, 2, 2, "#ff6b9e");
+  } else {
+    [["#1a0f3a", 0, 22], ["#24124d", 22, 22], ["#311760", 44, 20], ["#1a0d36", 64, 20]].forEach(([c, y, h]) => { inner += R(0, y, 216, h, c); });
+    for (let i = 0; i < 16; i += 1) inner += R((i * 61 + 9) % 212, (i * 23 + 4) % 40, 1, 1, i % 2 ? "#ff9bd2" : "#8be9ff");
+    const heights = [12, 26, 18, 38, 30, 50, 22, 44, 34, 58, 26, 46, 20, 36, 16, 28, 12];
+    heights.forEach((h, i) => {
+      const x = 8 + i * 12;
+      const col = ["#63e8ff", "#ff6b9e", "#ffd166", "#6ef0c8"][i % 4];
+      inner += R(x, 74 - h, 8, h, col) + R(x, 74 - h, 8, 2, "#ffffff") + R(x, 74 - Math.round(h / 2), 8, 1, "rgba(8,10,28,0.35)");
+    });
+    [16, 14, 12].forEach((r, i) => {
+      for (let j = -r; j <= r; j += 2) { const half = Math.round(Math.sqrt(Math.max(0, r * r - j * j))); inner += R(64 - half, 22 + j, half * 2, 2, i === 0 ? "#0a0716" : i === 1 ? "#221836" : "#3a2a55"); }
+    });
+    inner += R(59, 17, 10, 10, "#ff6b9e") + R(62, 20, 4, 4, "#ffe8f4");
+    inner += R(130, 10, 2, 12, "#ffd166") + R(130, 10, 8, 2, "#ffd166") + R(126, 22, 8, 5, "#ffd166") + R(176, 30, 2, 10, "#63e8ff") + R(176, 30, 7, 2, "#63e8ff") + R(172, 40, 8, 4, "#63e8ff");
+  }
+  return `<svg class="pack-art-svg" viewBox="0 0 216 84" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true" focusable="false">${inner}</svg>`;
+}
+
 function renderPacks() {
   if (!el.packGrid) return;
   el.packGrid.innerHTML = PACKS.map((pack) => {
+    const ui = PACK_UI[pack.id] ?? { tag: "OPEN NOW", sub: n => `${n} prompts · 7 per dive`, cta: "DIVE →" };
+    const count = PROMPTS.filter(prompt => prompt.category === pack.category).length;
     const record = state.packs[pack.id];
-    const best = record ? `${record.best}/700` : "—";
-    const monogram = pack.name.slice(0, 3).toUpperCase();
+    const best = record?.runs ? `BEST RUN ${record.best}/700` : "NOT YET DIVED";
+    const runs = record?.runs ? ` · ${record.runs} RUN${record.runs === 1 ? "" : "S"}` : "";
     return `
-      <article class="pack-card pack-card--${pack.accent}">
-        <div class="pack-top">
-          <span class="pack-kicker">${escapeHtml(pack.kicker)}</span>
-          <span class="pack-mark" aria-hidden="true">${monogram}</span>
+      <article class="pack-card pack-card--${pack.accent} pack-card--${pack.id}">
+        <div class="pack-art">
+          ${packArt(pack.id)}
+          <span class="pack-badge ${pack.id === "lexicon" ? "pack-badge--wide" : ""}">${escapeHtml(ui.tag)}</span>
         </div>
-        <h3>${escapeHtml(pack.name)}</h3>
-        <p class="pack-blurb">${escapeHtml(pack.blurb)}</p>
-        <div class="pack-foot">
-          <span class="pack-best"><b>${best}</b>BEST RUN${record ? ` · ${record.runs} DIVE${record.runs === 1 ? "" : "S"}` : ""}</span>
-          <button class="btn btn--ghost" type="button" data-pack="${pack.id}">DIVE ▼</button>
+        <div class="pack-body">
+          <h3 class="pack-name">${escapeHtml(pack.name)}</h3>
+          <p class="pack-sub">${escapeHtml(ui.sub(count))}</p>
+          <div class="pack-foot">
+            <span class="pack-best">${escapeHtml(best)}${runs}</span>
+            <button class="pack-cta" type="button" data-pack="${pack.id}">${escapeHtml(ui.cta)}</button>
+          </div>
         </div>
       </article>
     `;
@@ -712,7 +832,7 @@ function historyLabel(entry) {
   if (entry.mode === "daily") return `DAILY #${padDiveNumber(diveNumber(entry.key))}`;
   if (entry.mode === "archive") return `ARCHIVE · ${shortDateKey(entry.key)}`;
   if (entry.mode === "pack") return `${(PACK_BY_ID.get(entry.packId)?.name ?? entry.packId ?? "PACK").toUpperCase()} PACK`;
-  if (entry.mode === "party") return "PUFFER PARTY";
+  if (entry.mode === "party") return "PUFFER PRACTICE";
   if (entry.mode === "unlimited") return "ENDLESS DIVE";
   return "DIVE";
 }
@@ -725,6 +845,8 @@ function renderStats() {
     { value: state.stats.bestStreak, label: "BEST STREAK" },
     { value: state.stats.dailies, label: "DAILY DIVES" },
     { value: state.stats.bestDaily, label: "BEST DAILY SCORE" },
+    { value: state.history.length, label: "ALL DIVES LOGGED" },
+    { value: state.stats.totalPoints, label: "TOTAL POINTS" },
   ];
   el.statGrid.innerHTML = cards.map((card) => `
     <div class="stat-card">
@@ -766,8 +888,47 @@ function renderStats() {
       `;
     }).join("");
   }
+
+  if (el.completedDives) {
+    const days = Object.keys(state.dailyHistory).sort().reverse();
+    el.completedDives.innerHTML = days.length
+      ? days.map((day) => {
+          const record = state.dailyHistory[day];
+          const rank = rankForScore(record.score, 700);
+          return `
+            <button class="completed-row" type="button" data-completed="${day}" aria-label="Open the result of dive ${padDiveNumber(diveNumber(day))}">
+              <span class="completed-index">#${padDiveNumber(diveNumber(day))}</span>
+              <span class="completed-date">${escapeHtml(formatDateKey(day))}</span>
+              <span class="completed-rank">${escapeHtml(rank.title)}</span>
+              <span class="completed-score">${record.score}/700 · ${formatDepthFromScore(record.score)}</span>
+            </button>`;
+        }).join("")
+      : `<p class="empty-note">No completed dives yet. Your first daily dive lands here.</p>`;
+  }
+
+  if (el.buddyList) {
+    const best = state.stats.bestStreak;
+    el.buddyList.innerHTML = BUDDIES.map((item) => {
+      const earned = best >= item.days;
+      const active = state.settings.buddy === item.name && earned;
+      return `
+        <div class="buddy-card ${earned ? "is-earned" : ""} ${active ? "is-active" : ""}">
+          <span class="buddy-emoji" aria-hidden="true">${item.icon}</span>
+          <b>${escapeHtml(item.name.toUpperCase())}</b>
+          <small>${item.days === 0 ? "STARTER" : earned ? (active ? "EQUIPPED" : "UNLOCKED") : `${item.days}-DAY STREAK`}</small>
+        </div>`;
+    }).join("");
+    if (el.buddyProgress) el.buddyProgress.textContent = `BEST STREAK ${best} DAY${best === 1 ? "" : "S"}`;
+  }
   setSceneDepth(0.2);
 }
+
+el.completedDives?.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-completed]");
+  if (!button) return;
+  const record = state.dailyHistory[button.dataset.completed];
+  if (record) viewDailyRecord(button.dataset.completed, record);
+});
 
 /* ------------------------------ dive engine ------------------------------ */
 
@@ -857,7 +1018,7 @@ function startArchive(key) {
 }
 
 function startPack(packId,ordered) {
-  const pack = hubPacks.find(p=>p.id===packId);
+  const pack = PACKS.find(p=>p.id===packId);
   if (!pack) return;
   const prompts = ordered || pack.prompts || pickPackPrompts(PROMPTS, pack.category ?? pack.id, Date.now());
   runDescent(() => {
@@ -880,7 +1041,7 @@ function startParty() {
   runDescent(() => {
     beginGame({
       mode: "party",
-      label: "PUFFER PARTY",
+      label: "PUFFER PRACTICE",
       prompts,
       results: [],
       index: 0,
@@ -990,10 +1151,8 @@ function renderPrompt() {
   session.promptStartedAt = performance.now();
 
   el.promptCategory.textContent = `PROMPT ${session.index + 1} OF ${session.mode === "unlimited" ? "∞" : session.prompts.length}`;
+  if (el.gameDiveNo) el.gameDiveNo.textContent = el.promptCategory.textContent;
   el.promptText.textContent = prompt.prompt;
-  $("#questionIcon").innerHTML=icon(prompt);
-  $("#subject").textContent = prompt.subject||categoryLabel(prompt.category);
-  $("#journalScore").textContent=totalScore(session.results);
   $(".prompt-card").classList.remove("settled");
   ladder($("#diveTiers"));
   el.promptHint.hidden = true;
@@ -1103,26 +1262,27 @@ function updateHud(gain = 0) {
   const score = totalScore(run.results);
   const ratio = Math.min(1, score / 700);
   const distance = distanceFor(score, run.mode, run.packId);
-  const show = amount => {
+  const show = (amount) => {
     el.hudScore.textContent = String(amount);
-    $("#journalScore").textContent = amount;
-    el.hudDepth.textContent = distanceFor(amount,run.mode,run.packId).value;
-    $("#waterZone").textContent = zoneForDepth(amount * 10).label || (amount < 20 ? "SUNLIGHT" : "TWILIGHT");
+    el.hudDepth.textContent = distanceFor(amount, run.mode, run.packId).value;
+    const zone = zoneForDepth(amount * 10).label;
+    if (el.waterZone) el.waterZone.textContent = run.mode === "pack" ? "" : zone || "";
   };
   if (gain > 0 && !reduceMotion()) {
     const start = performance.now();
-    const advance = now => {
+    const advance = (now) => {
       if (session !== run) return;
-      const fraction = Math.min(1, Math.max(0,(now-start)/950));
-      show(score - Math.round(gain * (1-fraction)**3));
+      const fraction = Math.min(1, Math.max(0, (now - start) / 950));
+      show(score - Math.round(gain * (1 - fraction) ** 3));
       if (fraction < 1) hudFrame = requestAnimationFrame(advance);
     };
     hudFrame = requestAnimationFrame(advance);
   } else show(score);
   el.hudDistanceLabel.textContent = distance.label;
-  $(".dive-track").hidden = distance.label !== "DEPTH" || session.mode === "unlimited";
-  if (el.depthFill) el.depthFill.style.width = `${ratio * 100}%`;
-  if (el.depthMarker) el.depthMarker.style.left = `${ratio * 100}%`;
+  const track = $(".dive-track");
+  if (track) track.hidden = distance.label !== "DEPTH" || session.mode === "unlimited";
+  if (el.depthFill) el.depthFill.style.height = `${ratio * 100}%`;
+  if (el.depthMarker) el.depthMarker.style.top = `${ratio * 100}%`;
   setSceneDepth(0.06 + ratio * 0.84);
 }
 
@@ -1287,7 +1447,7 @@ function lockPrompt({
   el.nextBtn.hidden = false;
 
   const isLast = session.mode !== "unlimited" && session.results.length >= session.prompts.length;
-  el.nextBtn.textContent = isLast ? "See The Catch →" : "Next prompt →";
+  el.nextBtn.textContent = isLast ? "SEE THE CATCH ▼" : "DESCEND ▼";
 
   el.reveal.hidden = false;
   $(".prompt-card").classList.add("settled");
@@ -1506,7 +1666,7 @@ function resultModeLabel(result) {
     return `ARCHIVE DIVE #${padDiveNumber(diveNumber(result.key))} · ${formatDateKey(result.key).toUpperCase()}`;
   }
   if (result.mode === "pack") return `${(result.packName ?? "THEMED").toUpperCase()} PACK`;
-  if (result.mode === "party") return "PUFFER PARTY";
+  if (result.mode === "party") return "PUFFER PRACTICE";
   if (result.mode === "unlimited") return "ENDLESS DIVE";
   return "THE DAILY DIVE";
 }
@@ -1587,7 +1747,6 @@ function renderResults(result) {
     };
     return col;
   }));
-  $("#journalScore").textContent=data.score;
   el.resultMode.textContent = resultModeLabel(data);
   el.resultTitle.textContent = rank.title;
   el.resultScore.textContent = String(data.score);
@@ -1696,6 +1855,22 @@ el.challengeBtn?.addEventListener("click", () => challengeResult(lastResult));
 
 /* ------------------------------ modes stats ------------------------------ */
 
+function renderUnlimitedLog() {
+  if (!el.unlimitedLogList) return;
+  const runs = state.history.filter((entry) => entry.mode === "unlimited").slice(0, 12);
+  el.unlimitedLogList.innerHTML = runs.length
+    ? runs.map((entry) => {
+        const at = entry.at ? shortDateKey(dateKey(new Date(entry.at))) : "—";
+        return `
+          <div class="log-row log-row--static">
+            <span class="log-index">${escapeHtml(at)}</span>
+            <span class="log-date">${escapeHtml(String(entry.count ?? 0))} PROMPT${entry.count === 1 ? "" : "S"}</span>
+            <span class="log-score">${escapeHtml(entry.score)} PTS</span>
+          </div>`;
+      }).join("")
+    : `<p class="empty-note">No endless dives logged yet. The water keeps going.</p>`;
+}
+
 function renderModeStats() {
   if (el.unlimitedBest) {
     el.unlimitedBest.textContent = state.unlimited.runs
@@ -1711,7 +1886,21 @@ function renderModeStats() {
     el.partyBest.textContent = state.party.runs ? `${state.party.best}/700` : "—";
   }
   if (el.partyRuns) el.partyRuns.textContent = String(state.party.runs);
+  updateUnlimitedNumber();
 }
+
+el.openUnlimitedLog?.addEventListener("click", () => {
+  renderUnlimitedLog();
+  if (el.unlimitedLogDialog && !el.unlimitedLogDialog.open) el.unlimitedLogDialog.showModal();
+});
+el.unlimitedLogClose?.addEventListener("click", () => el.unlimitedLogDialog?.close());
+el.unlimitedLogStart?.addEventListener("click", () => {
+  el.unlimitedLogDialog?.close();
+  startUnlimited();
+});
+el.unlimitedLogDialog?.addEventListener("click", (event) => {
+  if (event.target === el.unlimitedLogDialog) el.unlimitedLogDialog.close();
+});
 
 el.startUnlimited?.addEventListener("click", startUnlimited);
 el.startParty?.addEventListener("click", startParty);
@@ -1725,7 +1914,7 @@ function showView(name) {
     view.hidden = view.dataset.view !== name;
   });
   document.body.dataset.view = name;
-  scene?.setReducedMotion(reduceMotion()||["home","results"].includes(name));
+  scene?.setReducedMotion(reduceMotion() || !["home", "unlimited", "game", "results", "party"].includes(name));
   scene?.draw();
   window.scrollTo(0, 0);
 }
@@ -1752,7 +1941,7 @@ function goHome() {
   renderHome();
   renderStats();
   showView("home");
-  document.title = "Krillion — The Daily Dive";
+  document.title = "Krillion · the daily dive";
 }
 
 function storedLastResult() {
@@ -1841,6 +2030,7 @@ function route() {
   if (path === "/archive") {
     renderArchive();
     showView("archive");
+    setSceneDepth(0.24);
     document.title = "Archive — Krillion";
     return;
   }
@@ -1848,6 +2038,7 @@ function route() {
   if (path === "/packs") {
     renderPacks();
     showView("packs");
+    setSceneDepth(0.18);
     document.title = "Themed Packs — Krillion";
     return;
   }
@@ -1855,22 +2046,24 @@ function route() {
   if (path === "/unlimited") {
     renderModeStats();
     showView("unlimited");
-    setSceneDepth(0.34);
-    document.title = "Endless Dive — Krillion";
+    setSceneDepth(0);
+    document.title = "The Endless Dive — Krillion";
     return;
   }
 
   if (path === "/party") {
     renderModeStats();
+    renderPartyBuddies();
     showView("party");
     setSceneDepth(0.3);
     document.title = "Puffer Party — Krillion";
     return;
   }
 
-  if (path === "/stats") {
+  if (path === "/stats" || path === "/account") {
     renderStats();
     showView("stats");
+    setSceneDepth(0.2);
     document.title = "My Krillion — Krillion";
     return;
   }
@@ -1969,10 +2162,60 @@ window.addEventListener("blur", () => {
      Only a hidden tab or an open dialog pauses the dive. */
 });
 
+/* ------------------------------ party lobby chrome ------------------------------ */
+
+const PARTY_BUDDY_LABELS = {
+  "The Krill": "KRILL",
+  "Schooler": "SCHOOLER",
+  "Rare Squid": "SQUID",
+  "Deep Cut Angler": "ANGLER",
+  "Evil Krill": "EVIL",
+  "Hackmanite": "HACKMANITE",
+  "Fossil Krill": "FOSSIL",
+  "Mantis Shrimp": "MANTIS",
+  "Leviathan": "LEVIATHAN",
+};
+let partyBuddy = BUDDIES[0].name;
+
+function renderPartyBuddies() {
+  if (!el.buddyGrid) return;
+  el.buddyGrid.innerHTML = BUDDIES.map((item) => `
+    <button class="buddy-pick" type="button" data-party-buddy="${escapeHtml(item.name)}" aria-pressed="${item.name === partyBuddy}">
+      <span class="buddy-pick-icon" aria-hidden="true">${item.icon}</span>
+      <b>${escapeHtml(PARTY_BUDDY_LABELS[item.name] ?? item.name.toUpperCase())}</b>
+      <small>${item.days === 0 ? "" : `${item.days}-day`}</small>
+    </button>`).join("");
+}
+
+el.buddyGrid?.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-party-buddy]");
+  if (!button) return;
+  partyBuddy = button.dataset.partyBuddy;
+  renderPartyBuddies();
+  sound.click();
+});
+
+el.partyName?.addEventListener("input", () => {
+  const names = $("#names");
+  if (names?.children?.[0]) names.children[0].value = el.partyName.value;
+});
+
+const openPartyRules = () => {
+  if (el.partyRulesDialog && !el.partyRulesDialog.open) el.partyRulesDialog.showModal();
+};
+const closePartyRules = () => {
+  if (el.partyRulesDialog?.open) el.partyRulesDialog.close();
+};
+el.partyHowBtn?.addEventListener("click", openPartyRules);
+el.partyRulesClose?.addEventListener("click", closePartyRules);
+el.partyRulesOk?.addEventListener("click", closePartyRules);
+el.partyRulesDialog?.addEventListener("click", (event) => {
+  if (event.target === el.partyRulesDialog) closePartyRules();
+});
+
 import {mountParty} from "./party.js";
-if(location.protocol==="file:") $("#roomsLink").href="https://krillionme.pages.dev/party.html";
-else $("#partyCard").href="/party.html";
-const closeMatch = mountParty({sound,escapeHtml});
+if (location.protocol === "file:") $("#roomsLink").href = "https://krillionme.pages.dev/party.html";
+const closeMatch = mountParty({sound, escapeHtml});
 /* ------------------------------ boot ------------------------------ */
 
 applySettings();
