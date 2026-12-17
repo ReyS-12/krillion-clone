@@ -1,12 +1,153 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#061a27"><title>Puffer Party · Krillion</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/assets/styles.css"><link rel="stylesheet" href="/assets/party.css"><script type="module" src="/assets/rooms.js"></script></head>
-<body class="room-page"><main class="room-panel">
-<a href="/#/" class="text-link">← KRILLION</a>
-<header><p class="eyebrow">MULTIPLAYER</p><h1>PUFFER PARTY</h1><p>Give a fresh answer and pass the puffer before it pops. Last player with a heart wins.</p></header>
-<section id="setup"><label for="nickname">Your nickname</label><input id="nickname" maxlength="20" autocomplete="off" placeholder="Diver name"><button class="btn btn--begin" id="host">Host online room</button>
-<form id="join"><label for="code">Room code</label><div class="input-row"><input id="code" maxlength="6" placeholder="6 letters or digits" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn btn--ghost">Join</button></div></form>
-<details id="couch"><summary>Play on one device</summary><label for="names">Player names, separated by commas</label><input id="names" maxlength="160" value="Player 1, Player 2"><button class="btn btn--ghost" id="local">Start pass-and-play</button></details></section>
-<section id="match" hidden><div class="room-top"><strong id="roomLabel"></strong><button id="copy" class="text-link" type="button">Copy invite</button></div>
-<ul id="seats" aria-label="Players and hearts"></ul><p id="event" role="status"></p><h2 id="turn"></h2><p id="question"></p><form id="guess" hidden><label for="response">Your answer</label><div class="input-row"><input id="response" maxlength="80" autocomplete="off" spellcheck="false"><button class="btn btn--begin">Pass</button></div></form><p id="used"></p><button id="start" class="btn btn--begin" hidden>Start match</button><button id="exit" class="text-link">Return to lobby</button></section>
-<p id="notice" role="status"></p><details><summary>Party rules</summary><p>Invite 2–8 players. Everyone starts with two hearts. A fresh puffer has a hidden 10–30 second fuse. A pass gives the next player at least eight seconds. A pop costs a heart and changes the question.</p><p>Each correct answer adds its rarity points to your meter. Every 200 points earns a heart. A question also changes if players use every accepted answer.</p></details><a href="/#/party" class="text-link">Solo speed practice →</a>
-</main></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#061020">
+  <meta name="description" content="Play Krillion multiplayer with friends: Puffer Party or Dive Together. Host a private room by code or play on one device.">
+  <title>Multiplayer · Krillion</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/ocean.css">
+  <link rel="stylesheet" href="/assets/party.css">
+  <script type="module" src="/assets/rooms.js"></script>
+</head>
+<body class="room-page has-ocean">
+  <canvas id="scene" class="room-scene" aria-hidden="true"></canvas>
+  <div class="room-ocean-overlay" aria-hidden="true"></div>
+  <main class="room-panel">
+    <a href="/#/" class="text-link room-back">← KRILLION</a>
+
+    <header class="room-hero">
+      <p class="eyebrow">KRILLION</p>
+      <h1>MULTIPLAYER</h1>
+      <p class="room-tag">same prompts · same clock · rarer answers sink deeper</p>
+      <p class="room-lede">Play with friends. Pick <b>Puffer Party</b> for pass-the-puffer chaos, or <b>Dive Together</b> for the krillion-style same-prompt dive.</p>
+    </header>
+
+    <section id="setup" class="room-setup room-setup--ca" aria-label="Room setup">
+      <div class="room-lobby-main">
+        <div class="room-card room-card--who">
+          <p class="room-card-label">WHO'S DIVING</p>
+          <label class="field-label" for="nickname">Your name</label>
+          <input id="nickname" class="field-input" maxlength="20" autocomplete="nickname" autocapitalize="words" spellcheck="false" placeholder="Diver name">
+          <p class="field-hint">This name shows up in the room.</p>
+        </div>
+
+        <div class="room-card room-card--accent">
+          <p class="room-card-label">HOST A ROOM</p>
+          <p class="room-card-copy">Make a private room and share the code.</p>
+          <div class="room-mode-pick" aria-label="Room mode">
+            <label class="room-mode-option"><input type="radio" name="roomMode" value="puffer" checked /> <span><b>PUFFER PARTY</b><small>Pass the puffer before it pops.</small></span></label>
+            <label class="room-mode-option"><input type="radio" name="roomMode" value="dive" /> <span><b>DIVE TOGETHER</b><small>Same 7 prompts · round reveals · deepest score wins.</small></span></label>
+          </div>
+          <button class="btn btn--begin room-action" id="host" type="button">▼ HOST A ROOM</button>
+        </div>
+
+        <div class="room-card">
+          <p class="room-card-label">JOIN BY CODE</p>
+          <form id="join" class="join-form" novalidate>
+            <label class="field-label" for="code">Room code</label>
+            <div class="input-row">
+              <input id="code" class="field-input field-input--code" maxlength="6" placeholder="ABC123" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" aria-describedby="code-hint">
+              <button class="btn btn--ghost room-action" type="submit">JOIN</button>
+            </div>
+            <p class="field-hint" id="code-hint">6 letters or numbers from the host.</p>
+          </form>
+        </div>
+
+        <details id="couch" class="room-card room-card--details">
+          <summary class="room-details-summary">
+            <span class="room-card-label">PLAY ON ONE DEVICE</span>
+            <span class="room-details-sub">Pass-and-play, no room server needed</span>
+          </summary>
+          <div class="room-details-body">
+            <label class="field-label" for="names">Player names</label>
+            <input id="names" class="field-input" maxlength="160" value="Player 1, Player 2" autocomplete="off" spellcheck="false" placeholder="Player 1, Player 2">
+            <p class="field-hint">Separate 2–8 names with commas.</p>
+            <button class="btn btn--ghost room-action" id="local" type="button">Start pass-and-play</button>
+          </div>
+        </details>
+      </div>
+
+      <aside class="room-lobby-side">
+        <div class="room-card room-card--rooms">
+          <div class="party-panel-head"><h3>PUBLIC ROOMS</h3><span>HONEST STATUS</span></div>
+          <div class="room-empty-rooms">
+            <b>NO PUBLIC ROOM LIST</b>
+            <span>This version uses private room codes (and local pass-and-play). Public matchmaking/lobbies are not faked here.</span>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section id="match" class="room-match game-like-room" hidden aria-label="Match">
+      <div class="mp-game-top">
+        <button id="exit" class="text-link room-exit" type="button">← LOBBY</button>
+        <strong id="roomLabel" class="room-code-badge"></strong>
+        <button id="copy" class="btn btn--ghost btn--small" type="button">Copy invite</button>
+      </div>
+
+      <div class="mp-relation" aria-label="Player depths">
+        <div class="mp-relation-label"><span>SURFACE</span><span>DEEP</span></div>
+        <ul id="seats" class="mp-relation-bar room-player-list seat-list" aria-label="Players and hearts"></ul>
+      </div>
+
+      <article class="prompt-card mp-prompt-card">
+        <p id="turn" class="prompt-kicker" role="status"></p>
+        <p id="question" class="prompt-text room-question"></p>
+        <p class="prompt-motto">▼ &nbsp;rarer answers sink deeper&nbsp; ▼</p>
+        <p id="event" class="feedback has-text" aria-live="polite"></p>
+        <p id="used" class="room-used"></p>
+        <div id="roundBoard" class="mp-round-board" hidden></div>
+        <div class="room-match-actions">
+          <button id="start" class="btn btn--begin room-action" type="button" hidden>Start match</button>
+          <button id="nextRound" class="btn btn--ghost room-action" type="button" hidden>Next round</button>
+        </div>
+      </article>
+
+      <form id="guess" class="answer-dock mp-dock" hidden>
+        <label id="answerLabel" class="field-label" for="response">Your answer</label>
+        <div class="dock-shell">
+          <div class="dock-main">
+            <div class="answer-wrap">
+              <span class="answer-caret" aria-hidden="true">❯</span>
+              <input id="response" class="answer-input" maxlength="80" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="Type a fresh answer" aria-label="Your answer" />
+            </div>
+          </div>
+          <button class="answer-submit" type="submit">DIVE</button>
+        </div>
+      </form>
+    </section>
+
+    <p id="notice" class="room-notice" role="status" aria-live="polite"></p>
+
+    <details class="room-rules">
+      <summary class="room-details-summary">
+        <span class="room-card-label">Party rules</span>
+        <span class="room-details-sub">Quick read before you dive in</span>
+      </summary>
+      <div class="room-details-body room-rules-body">
+        <p>Invite 2–8 players. Everyone starts with two hearts. A fresh puffer has a hidden 10–30 second fuse. A pass gives the next player at least eight seconds. A pop costs a heart and changes the question.</p>
+        <p>Each correct answer adds its rarity points to your meter. Every 200 points earns a heart. A question also changes if players use every accepted answer.</p>
+        <p class="room-rules-note">Online rooms need the room server. If it’s unavailable, use <strong>Play on one device</strong> below.</p>
+      </div>
+    </details>
+
+    <a href="/#/party" class="text-link room-solo-link">Solo speed practice →</a>
+  </main>
+  <script type="module">
+    import { OceanScene } from '/assets/scene.js';
+    const canvas = document.getElementById('scene');
+    if (canvas) {
+      const scene = new OceanScene(canvas);
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      scene.setReducedMotion(reduce);
+      scene.setDepth(0.28);
+      if (!reduce) { let t=0; const tick=()=>{ t+=0.002; scene.setDepth(0.26 + Math.sin(t)*0.03); scene.draw(); requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
+      else scene.draw();
+      addEventListener('resize', ()=>scene.draw(), {passive:true});
+    }
+  </script>
+</body>
+</html>

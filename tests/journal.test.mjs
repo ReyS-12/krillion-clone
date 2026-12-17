@@ -48,10 +48,11 @@ test("result card requests a portrait PNG with tier counts and no answer spoiler
     delete globalThis.Image;
   }
 });
-test("all ten prompts appear across two daily dives and selected order survives a reload",()=>{
+test("daily rotation is not pinned to featured prompts and selected order survives a reload",()=>{
   const key="2026-12-16";
   const first=setFor(key),second=setFor(addDaysToKey(key,1));
-  for(const p of collection)assert.ok([...first,...second].includes(p));
+  assert.notDeepEqual(first,collection.slice(0,7));
+  assert.notDeepEqual(first,second);
   const swapped=first.slice().reverse();
   assert.deepEqual(setFor(key,{key,order:swapped.map(q=>q.id)}),swapped);
   for(let i=0;i<365;i++){

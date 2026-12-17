@@ -28,9 +28,7 @@ export function setFor(key,draft){
    if(saved?.length===7 && saved.every(Boolean) && new Set(saved).size===7)return saved;
    if(!draft.order)return pickDailyPrompts(pagesPool(key),key);
  }
- if(key==="2026-12-16")return collection.slice(0,7);
- const set=pickDailyPrompts(dailyPool(key),key);
- if(key==="2026-12-17")return [...collection.slice(7),...pickDailyPrompts(dailyPool(key).filter(q=>!collection.includes(q)),key).slice(0,4)];
+  const set=pickDailyPrompts(dailyPool(key),key);
  return set;
 }
 export function saveCard(data,label,rank){

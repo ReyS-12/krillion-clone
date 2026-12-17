@@ -13,6 +13,7 @@
   <link rel="preload" href="/assets/fonts/press-start-2p.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/assets/fonts/vt323.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/assets/ocean.css" />
+  <link rel="stylesheet" href="/assets/multiplayer.css" />
   <script type="module" src="/assets/app.js"></script>
 </head>
 <body data-view="home">
@@ -74,64 +75,54 @@
   <main id="app" class="app" tabindex="-1">
     <!-- HOME -->
     <section class="view view--home" data-view="home" aria-labelledby="logoHeading">
-      <div class="home-hero">
+      <div class="home-hero home-hero--choose">
+        <p class="home-kicker">THE DAILY DIVE</p>
         <h1 id="logoHeading" class="wordmark" data-text="KRILLION">KRILLION</h1>
-        <p class="home-subtitle">THE DAILY DIVE</p>
-        <p class="home-tagline">7 prompts · 25 seconds each · rarer answers sink deeper</p>
-
-        <details class="home-howto" id="homeHowto">
-          <summary>HOW TO PLAY</summary>
-          <div class="home-howto-body">
-            <ul>
-              <li>Seven prompts a day. Same set for everyone.</li>
-              <li>25 seconds to name one thing. Keep trying until one lands.</li>
-              <li>Rare answers score big. Obvious ones float.</li>
-              <li>The pick that feels clever? The school thought of it too.</li>
-              <li>Every point sinks you 10 metres. 700 is the trench.</li>
-              <li>One dive per day. No second chances.</li>
-            </ul>
-            <div class="tier-table" id="homeTierTable" aria-label="Score tiers"></div>
-            <a class="text-link" href="#/faq">Full rules &amp; FAQ →</a>
-          </div>
-        </details>
+        <p class="home-tagline">Pick a mode. Give one answer. Rarer sinks deeper.</p>
       </div>
 
-      <div class="home-panel">
+      <div class="home-panel home-panel--choose">
         <div id="challengeBanner" class="challenge-banner" hidden>
-          <span class="challenge-tag">FRIENDLY PRESSURE</span>
+          <span class="challenge-tag">CHALLENGE</span>
           <p id="challengeText"></p>
         </div>
 
-        <div class="home-legal">
+        <div class="mode-choices" aria-label="Choose a mode">
+          <button id="dailyCta" class="mode-choice mode-choice--daily" type="button">
+            <span class="mode-choice-kicker" id="homeDiveNo">DIVE #154</span>
+            <span class="mode-choice-title" id="dailyCtaLabel">DAILY DIVE</span>
+            <span class="mode-choice-note" id="dailyNote">7 prompts · 25 seconds · one dive per day</span>
+          </button>
+
+          <a class="mode-choice mode-choice--multi" href="#/party" id="partyCard">
+            <span class="mode-choice-kicker">PASS THE PUFFER</span>
+            <span class="mode-choice-title"><img class="mode-choice-puffer" src="/puffer.svg" alt="" width="28" height="24" /> MULTIPLAYER</span>
+            <span class="mode-choice-note">Play with friends on one device or online.</span>
+          </a>
+
+          <a class="mode-choice mode-choice--infinite" href="#/unlimited">
+            <span class="mode-choice-kicker">NO FINISH LINE</span>
+            <span class="mode-choice-title">INFINITE</span>
+            <span class="mode-choice-note">Endless prompts. Surface whenever you want.</span>
+          </a>
+        </div>
+
+        <details class="home-howto home-howto--small" id="homeHowto">
+          <summary>HOW TO PLAY</summary>
+          <div class="home-howto-body">
+            <ul>
+              <li>TYPE ONE ANSWER AND PRESS ENTER. RARER ANSWERS SINK DEEPER.</li>
+              <li>DAILY DIVE: 7 PROMPTS, 25 SECONDS EACH, ONE DIVE PER DAY.</li>
+              <li>MULTIPLAYER: PASS THE PUFFER BEFORE IT POPS.</li>
+            </ul>
+            <div id="homeTierTable" class="tier-table" aria-label="Score tiers"></div>
+          </div>
+        </details>
+
+        <p class="home-legal home-legal--center">
           <a href="#/privacy">Privacy</a>
-          <span>LOCAL-FIRST · NO ACCOUNTS · NO ADS</span>
-          <a href="#/faq">Rules</a>
-        </div>
-
-        <a class="party-banner" href="#/party" id="partyCard">
-          <span class="party-ribbon">BETA · LIMITED TIME</span>
-          <span class="party-banner-inner">
-            <img class="party-puffer-mini" src="/puffer.svg" alt="" width="46" height="41" />
-            <strong>PUFFER PARTY</strong>
-            <span class="party-banner-note">pass the puffer · don't let it pop on you</span>
-          </span>
-        </a>
-
-        <button id="dailyCta" class="begin-btn" type="button">
-          <span class="begin-arrow" aria-hidden="true">▼</span>
-          <span id="dailyCtaLabel">BEGIN DESCENT</span>
-          <span class="begin-arrow" aria-hidden="true">▼</span>
-        </button>
-        <p id="dailyNote" class="daily-note">ONE DIVE PER DAY · NO SECOND CHANCES</p>
-
-        <div class="home-meta">
-          <span id="homeDiveNo" class="dive-chip">DIVE #154</span>
-          <nav class="home-links" aria-label="Other dives">
-            <a href="#/archive">ARCHIVE ⟲</a>
-            <a href="#/packs">THEMED PACKS</a>
-            <a href="#/unlimited">UNLIMITED ∞</a>
-          </nav>
-        </div>
+          <span>NO ACCOUNTS · NO ADS</span>
+        </p>
       </div>
     </section>
 
@@ -158,12 +149,18 @@
         <button id="quitBtn" class="quit-btn" type="button">▲ SURFACE</button>
 
         <div class="play-column">
+          <div id="diveSplash" class="dive-splash" aria-live="polite" aria-hidden="true">
+            <div class="dive-splash-inner">
+              <p id="diveSplashTier" class="dive-splash-tier"></p>
+              <p id="diveSplashPoints" class="dive-splash-points"></p>
+              <p id="diveSplashDepth" class="dive-splash-depth"></p>
+            </div>
+          </div>
           <article class="prompt-card" id="promptCard">
             <p id="promptCategory" class="prompt-kicker">PROMPT 1 OF 7</p>
             <p id="promptText" class="prompt-text"></p>
             <p class="prompt-motto">▼ &nbsp;rarer answers sink deeper&nbsp; ▼</p>
             <p id="promptHint" class="prompt-hint" hidden></p>
-            <button id="countdown" class="prompt-countdown" type="button" hidden aria-live="polite"></button>
             <div id="rareTease" hidden></div>
             <div id="catchFoam" aria-hidden="true"></div>
             <p id="feedback" class="feedback" aria-live="polite"></p>
@@ -176,6 +173,7 @@
           </article>
         </div>
 
+        <button id="countdown" class="prompt-countdown" type="button" hidden aria-live="polite" aria-label="Skip countdown and start answering"></button>
         <aside class="dive-track" aria-label="Current depth">
           <div class="track-scale" aria-hidden="true">
             <span class="track-mark" style="top:0%">0m</span>
@@ -323,12 +321,25 @@
       <div class="party-wrap">
         <header class="party-head">
           <p class="brand-logo brand-logo--party">KRILLION</p>
-          <h2 id="partyTitle" class="party-title">PUFFER PARTY</h2>
-          <p class="party-tagline">pass the puffer · don't let it pop on you</p>
-          <p class="party-lede">Krillion's pass-the-puffer category game. Name an answer, pass the puffer before it pops, and be the last diver floating. Play with friends on this device, or open the online room page to host or join a room by code.</p>
+          <h2 id="partyTitle" class="party-title">MULTIPLAYER</h2>
+          <p class="party-tagline">two ways to play with friends</p>
+          <p class="party-lede">Pick a mode: <b>Puffer Party</b> is pass-the-puffer chaos. <b>Dive Together</b> gives everyone the same 7 prompts and crowns the deepest diver.</p>
         </header>
 
-        <img class="party-puffer" src="/puffer.svg" alt="" width="163" height="145" />
+        <div class="mp-mode-pick" id="mpModePick" aria-label="Multiplayer mode">
+          <button type="button" class="mp-mode-btn is-active" id="modePufferBtn" data-mp-mode="puffer">
+            <span class="mp-mode-kicker">PASS THE PUFFER</span>
+            <strong>PUFFER PARTY</strong>
+            <span class="mp-mode-note">Name an answer before it pops.</span>
+          </button>
+          <button type="button" class="mp-mode-btn" id="modeDiveBtn" data-mp-mode="dive">
+            <span class="mp-mode-kicker">SAME PROMPTS · SAME CLOCK</span>
+            <strong>DIVE TOGETHER</strong>
+            <span class="mp-mode-note">7 rounds. Everyone answers. Deepest wins.</span>
+          </button>
+        </div>
+
+        <img class="party-puffer" src="/puffer.svg" alt="" width="163" height="145" id="pufferHero" />
 
         <div class="party-grid">
           <div class="party-left">
@@ -346,13 +357,13 @@
               <section class="party-panel">
                 <div class="party-panel-head"><h3>PLAY NOW</h3></div>
                 <div id="pickSize" class="size-tabs" aria-label="Number of players"></div>
-                <p id="sizeNote" class="size-note">4 to 6 players</p>
+                <p id="sizeNote" class="size-note">2 to 6 players</p>
                 <div class="local-names-wrap">
                   <label class="field-label" for="names">LOCAL SEAT NAMES</label>
                   <div id="names" class="local-names"></div>
                 </div>
                 <div class="party-actions">
-                  <button id="beginMatch" class="btn btn--cyan" type="button">▶ START LOCAL PARTY</button>
+                  <button id="beginMatch" class="btn btn--cyan" type="button">▶ START LOCAL MATCH</button>
                   <button id="startParty" class="btn btn--ghost" type="button" title="Seven prompts, fifteen seconds each">SOLO PRACTICE</button>
                 </div>
                 <div class="party-online">
@@ -366,22 +377,88 @@
               </section>
             </div>
 
-            <div id="match" class="party-panel party-match" hidden>
-              <div class="party-panel-head">
-                <h3>PUFFER PARTY</h3>
+            <div id="match" class="party-match game-like" hidden>
+              <div class="mp-game-top">
                 <button id="leaveMatch" class="text-link" type="button">← LOBBY</button>
+                <p class="mp-game-mode">PUFFER PARTY</p>
+                <p id="holder" class="mp-game-holder" role="status"></p>
               </div>
-              <div id="crew" class="party-crew"></div>
-              <p id="holder" role="status"></p>
-              <p id="task" class="party-task"></p>
-              <form class="answer-form party-answer-form" id="pass">
-                <input class="answer-input" id="guess" maxlength="80" aria-label="Party answer" placeholder="pass an answer..." autocomplete="off" autocorrect="off" spellcheck="false" />
-                <button class="btn btn--coral answer-submit" type="submit">PASS</button>
+
+              <div class="mp-relation" aria-label="Player depths">
+                <div class="mp-relation-label"><span>SURFACE</span><span>DEEP</span></div>
+                <div id="crew" class="mp-relation-bar party-crew"></div>
+              </div>
+
+              <article class="prompt-card mp-prompt-card">
+                <p class="prompt-kicker">PASS THE PUFFER</p>
+                <p id="task" class="prompt-text party-task"></p>
+                <p class="prompt-motto">▼ &nbsp;name an answer · pass it on&nbsp; ▼</p>
+                <p id="alert" class="feedback" aria-live="polite"></p>
+                <p id="used" class="party-used"></p>
+                <button class="btn btn--cyan mp-next" id="deal" type="button">NEXT ROUND</button>
+              </article>
+
+              <form class="answer-dock mp-dock" id="pass">
+                <div class="dock-shell">
+                  <div class="dock-main">
+                    <div class="answer-wrap">
+                      <span class="answer-caret" aria-hidden="true">❯</span>
+                      <input class="answer-input" id="guess" maxlength="80" aria-label="Party answer" placeholder="type an answer..." autocomplete="off" autocorrect="off" spellcheck="false" />
+                    </div>
+                  </div>
+                  <button class="answer-submit" type="submit">PASS</button>
+                </div>
               </form>
-              <p id="alert" class="feedback" aria-live="polite"></p>
-              <p id="used" class="party-used"></p>
-              <button class="btn btn--cyan" id="deal" type="button">NEXT ROUND</button>
             </div>
+
+          <div id="diveLobby" class="party-panel party-match mp-dive" hidden>
+            <div class="party-panel-head">
+              <h3>DIVE TOGETHER</h3>
+              <span>LOCAL MODE</span>
+            </div>
+            <p class="party-panel-copy">Everyone gets the same 7 prompts. Each diver answers each prompt. After every round you see what everyone wrote and what it scored. Deepest total wins.</p>
+            <label class="field-label" for="diveNames">DIVERS (2-6)</label>
+            <div id="diveNames" class="local-names"></div>
+            <div class="party-actions">
+              <button id="beginDiveTogether" class="btn btn--cyan" type="button">▶ START DIVE TOGETHER</button>
+            </div>
+            <p id="diveLobbyNote" class="size-note">Add 2–6 divers on this device.</p>
+          </div>
+
+          <div id="diveMatch" class="party-match game-like mp-dive" hidden>
+            <div class="mp-game-top">
+              <button id="leaveDiveTogether" class="text-link" type="button">← LOBBY</button>
+              <p class="mp-game-mode" id="diveMatchTitle">DIVE TOGETHER</p>
+              <p id="diveRoundLabel" class="eyebrow">ROUND 1 OF 7</p>
+            </div>
+
+            <div class="mp-relation" aria-label="Player depths">
+              <div class="mp-relation-label"><span>SURFACE</span><span>DEEP</span></div>
+              <div id="diveCrew" class="mp-relation-bar"></div>
+            </div>
+
+            <article class="prompt-card mp-prompt-card">
+              <p id="diveHolder" class="prompt-kicker" role="status"></p>
+              <p id="diveTask" class="prompt-text party-task"></p>
+              <p class="prompt-motto">▼ &nbsp;same prompt · same dive&nbsp; ▼</p>
+              <p id="diveAlert" class="feedback" aria-live="polite"></p>
+              <div id="diveRoundBoard" class="mp-round-board" hidden></div>
+              <div id="diveFinalBoard" class="mp-round-board" hidden></div>
+              <button class="btn btn--cyan mp-next" id="diveNext" type="button" hidden>NEXT ROUND</button>
+            </article>
+
+            <form class="answer-dock mp-dock" id="divePass">
+              <div class="dock-shell">
+                <div class="dock-main">
+                  <div class="answer-wrap">
+                    <span class="answer-caret" aria-hidden="true">❯</span>
+                    <input class="answer-input" id="diveGuess" maxlength="80" aria-label="Dive answer" placeholder="type one answer..." autocomplete="off" autocorrect="off" spellcheck="false" />
+                  </div>
+                </div>
+                <button class="answer-submit" type="submit">DIVE</button>
+              </div>
+            </form>
+          </div>
           </div>
 
           <aside class="party-right">
@@ -402,7 +479,7 @@
       <dialog id="partyRulesDialog" class="dialog dialog--party-rules">
         <div class="dialog-head">
           <div>
-            <p class="eyebrow">PUFFER PARTY</p>
+            <p class="eyebrow">MULTIPLAYER</p>
             <h2 class="dialog-title">HOW TO PLAY</h2>
           </div>
           <button id="partyRulesClose" class="icon-btn" type="button" aria-label="Close how to play">
@@ -533,7 +610,7 @@
             <div class="tier-table" id="faqTierTable"></div>
           </article>
           <article class="faq-block">
-            <h3>WHY DOES THE PUFFER PARTY TIMER FEEL RANDOM?</h3>
+            <h3>WHY DOES THE MULTIPLAYER TIMER FEEL RANDOM?</h3>
             <p>The hidden fuse is random, between 10 and 30 seconds. That clock is shared by the whole room and keeps counting as the puffer is passed. After a pass, the next diver gets at least 8 seconds. A pop costs a heart and starts a fresh fuse and prompt.</p>
           </article>
           <article class="faq-block">
@@ -542,7 +619,7 @@
           </article>
           <article class="faq-block">
             <h3>WHAT ARE THE MODES?</h3>
-            <p><b>Daily Dive</b> is the shared one-attempt puzzle. <b>Archive</b> replays past dailies for practice. <b>Themed Packs</b> are category runs. <b>The Endless Dive</b> keeps serving prompts until you surface. <b>Puffer Party</b> is the pass-the-puffer game, on one device or in an online room when connected.</p>
+            <p><b>Daily Dive</b> is the shared one-attempt puzzle. <b>Archive</b> replays past dailies for practice. <b>Themed Packs</b> are category runs. <b>The Endless Dive</b> keeps serving prompts until you surface. <b>Multiplayer</b> is the pass-the-puffer game, on one device or in an online room when connected.</p>
           </article>
           <article class="faq-block">
             <h3>WHERE IS MY PROGRESS SAVED?</h3>
@@ -621,7 +698,7 @@
       <ul class="menu-grid">
         <li><a class="menu-tile menu-tile--active" href="#/" data-menu-link><span class="menu-icon" aria-hidden="true">↓</span><b>DAILY DIVE</b></a></li>
         <li><a class="menu-tile" href="#/unlimited" data-menu-link><span class="menu-icon" aria-hidden="true">∞</span><b>UNLIMITED</b></a></li>
-        <li><a class="menu-tile" href="#/party" data-menu-link><span class="menu-icon menu-icon--puffer" aria-hidden="true"><img src="/puffer.svg" alt="" width="28" height="25" /></span><b>PUFFER PARTY</b></a></li>
+        <li><a class="menu-tile" href="#/party" data-menu-link><span class="menu-icon menu-icon--puffer" aria-hidden="true"><img src="/puffer.svg" alt="" width="28" height="25" /></span><b>MULTIPLAYER</b></a></li>
         <li><a class="menu-tile" href="#/archive" data-menu-link><span class="menu-icon" aria-hidden="true">⟲</span><b>ARCHIVE</b></a></li>
         <li><a class="menu-tile" href="#/packs" data-menu-link><span class="menu-icon" aria-hidden="true">▦</span><b>THEMED PACKS</b></a></li>
         <li><a class="menu-tile" href="#/account" data-menu-link><span class="menu-icon" aria-hidden="true">▤</span><b>MY KRILLION</b></a></li>
@@ -632,7 +709,7 @@
       <div class="menu-extras">
         <a href="/party.html" class="menu-extra">
           <span class="menu-extra-icon" aria-hidden="true">▣</span>
-          <span><b>ONLINE PARTY ROOMS</b><small>Host a room or join by code ↗</small></span>
+          <span><b>ONLINE ROOMS</b><small>Host a room or join by code ↗</small></span>
           <span class="menu-extra-arrow" aria-hidden="true">↗</span>
         </a>
         <a href="#/unlimited" class="menu-extra" data-menu-link>

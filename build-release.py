@@ -18,7 +18,7 @@ for stem,page in [('app','index.html'),('rooms','party.html')]:
     temp.rename(release/'assets'/name)
     if stem == 'app':
         service=(root/'public/sw.js').read_text()
-        service=service.replace('"app"','"'+name[:-3]+'"').replace('dive-20261216-ocean-v1','dive-'+name)
+        service=service.replace('"app"','"'+name[:-3]+'"').replace('dive-20261216-ocean-v8','dive-'+name)
         (release/'sw.js').write_text(service)
     html=release/page
     html.write_text(html.read_text().replace('/'+script,'/assets/'+name))

@@ -1,11 +1,13 @@
 # Krillion project handoff
 
-Snapshot of December 16, 2026, updated after the pixel-ocean UI pivot. Read this first. This folder contains the working source, tests and generated builds. The latest changes are local and uncommitted; the Git repo has only the baseline handoff commit. They have not been pushed to GitHub or published on Cloudflare. The copy excludes credentials.
+Snapshot of December 16, 2026. The ocean pivot is checkpointed in Git; the subsequent question/UI/Multiplayer overhaul is local and uncommitted. Neither has been published. The copy excludes credentials.
+
+**Latest update:** use `README.md` for current counts and behavior. There are now 106 broader active prompts, including 12 original questions in `public/assets/accessible.js`; old narrow lists remain only for saved-run/archive compatibility. The answering panel has larger text and a separate countdown, with the dock hidden during countdown/reveal. Puffer Party is now called Multiplayer. The room page has pixel styling, and both local and online rules have additional guards/tests. Cache version is `dive-20261216-ocean-v2`. Older pivot notes below are historical.
 
 ## Start here
 
 1. Run the site from `public/` with `python3 -m http.server 4173 -d public` (or `npm start`) and visit http://localhost:4173. The root `index.html` is the pre-pivot standalone build and was not regenerated. Use `classic.html` only for the earlier five-round version.
-2. Use Node 24 and run `npm test` from this folder. All 43 tests passed after the ocean pivot. `npm start` serves static files only and does not run online rooms.
+2. Use Node 24 and run `npm test` from this folder. All 52 tests pass after the latest overhaul. `npm start` serves static files only and does not run online rooms.
 3. Edit `public/` and `server/`. Do not hand-edit generated files (root `index.html`, `release/`, `Krillion-Update.zip`). Those artifacts have NOT been regenerated since the pivot because esbuild is not installed and the build is blocked on esbuild. The pipeline scripts are already updated for the pivot: `build-release.py` replaces the `dive-20261216-ocean-v1` service-worker cache string, and `standalone.py` embeds `ocean.css`. Once esbuild is on PATH, run `python3 standalone.py` and `npm run build`, then run the tests again. No deployment has been attempted.
 
 ## What changed

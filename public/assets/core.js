@@ -62,7 +62,7 @@ export const MODES = {
   daily: { id: "daily", label: "Daily Dive", prompts: 7, seconds: 25, maxScore: 700 },
   archive: { id: "archive", label: "Archive Dive", prompts: 7, seconds: 25, maxScore: 700 },
   pack: { id: "pack", label: "Themed Pack", prompts: 7, seconds: 25, maxScore: 700 },
-  party: { id: "party", label: "Puffer Party", prompts: 7, seconds: 15, maxScore: 700 },
+  party: { id: "party", label: "Multiplayer", prompts: 7, seconds: 15, maxScore: 700 },
   unlimited: { id: "unlimited", label: "Endless Dive", prompts: Infinity, seconds: 25, maxScore: Infinity },
 };
 
@@ -431,7 +431,7 @@ export function buildShareText({mode = "daily", packId, packName, diveNo, score 
     archive: `Krillion${number} 🦐 ⟲`,
     pack: `Krillion · ${packName || "Themed Pack"} ${badges[packId] || "🦐"}`,
     unlimited: "Krillion · Endless Dive ∞",
-    party: "Krillion · Puffer Practice 🐡",
+    party: "Krillion · Multiplayer Practice 🐡",
   };
   const lines = [titles[mode] || titles.daily, String(score), "", results.map(r => shareBlock(r.points)).join("")];
   if (url) lines.push(url);

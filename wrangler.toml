@@ -1,3 +1,8 @@
 name = "krillionme"
 compatibility_date = "2026-12-01"
 pages_build_output_dir = "release"
+
+[[d1_databases]]
+binding = "ROOMS"
+database_name = "krillion-rooms"
+database_id = "adec1209-4bb3-4ec2-8c3c-ace4b7acea00"

@@ -520,7 +520,7 @@ function modeLabelFor(result) {
   if (result.mode === "daily") return "THE DAILY DIVE";
   if (result.mode === "archive") return "THE ARCHIVE";
   if (result.mode === "pack") return `${(result.packName ?? "THEMED").toUpperCase()} PACK`;
-  if (result.mode === "party") return "PUFFER PRACTICE";
+  if (result.mode === "party") return "MULTIPLAYER PRACTICE";
   if (result.mode === "unlimited") return "ENDLESS DIVE";
   return "THE DAILY DIVE";
 }
@@ -832,7 +832,7 @@ function historyLabel(entry) {
   if (entry.mode === "daily") return `DAILY #${padDiveNumber(diveNumber(entry.key))}`;
   if (entry.mode === "archive") return `ARCHIVE · ${shortDateKey(entry.key)}`;
   if (entry.mode === "pack") return `${(PACK_BY_ID.get(entry.packId)?.name ?? entry.packId ?? "PACK").toUpperCase()} PACK`;
-  if (entry.mode === "party") return "PUFFER PRACTICE";
+  if (entry.mode === "party") return "MULTIPLAYER PRACTICE";
   if (entry.mode === "unlimited") return "ENDLESS DIVE";
   return "DIVE";
 }
@@ -1041,12 +1041,35 @@ function startParty() {
   runDescent(() => {
     beginGame({
       mode: "party",
-      label: "PUFFER PRACTICE",
+      label: "MULTIPLAYER PRACTICE",
       prompts,
       results: [],
       index: 0,
       seconds: MODE_SECONDS.party,
       remainingMs: MODE_SECONDS.party * 1000,
+    });
+  });
+}
+
+function startDiveTogether(namesArg) {
+  const names = Array.isArray(namesArg) ? namesArg : [...document.querySelectorAll('#diveNames input')].map(i=>i.value.trim()).filter(Boolean);
+  const note = document.getElementById('diveLobbyNote');
+  if (names.length < 2){ if(note){note.textContent='Add at least 2 divers.'; note.classList.add('is-error');} return; }
+  if (new Set(names.map(n=>n.toLowerCase())).size !== names.length){ if(note){note.textContent='Use a different name for each diver.'; note.classList.add('is-error');} return; }
+  if(note){note.classList.remove('is-error'); note.textContent='Add 2–6 divers on this device.';}
+  const prompts = pickRandomPrompts(PARTY_POOL, 7, Math.random);
+  runDescent(() => {
+    beginGame({
+      mode: "diveparty",
+      label: "DIVE TOGETHER",
+      prompts,
+      results: [],
+      index: 0,
+      seconds: 25,
+      remainingMs: 25000,
+      players: names.slice(0,6).map(name=>({name, score:0})),
+      turn: 0,
+      roundAnswers: [],
     });
   });
 }
@@ -1093,6 +1116,8 @@ function beginGame(config) {
     el.gameDiveNo.textContent = "15s EACH";
   } else if (config.mode === "pack") {
     el.gameDiveNo.textContent = "7 PROMPTS";
+  } else if (config.mode === "diveparty") {
+    el.gameDiveNo.textContent = "ROUND 1/7";
   } else {
     el.gameDiveNo.textContent = "ENDLESS";
   }
@@ -1138,6 +1163,7 @@ function ladder(target, results, active) {
 
 function renderPrompt() {
   if (!session) return;
+  hideDiveSplash();
   ensureUnlimitedPrompts();
 
   if (session.index >= session.prompts.length) {
@@ -1151,9 +1177,17 @@ function renderPrompt() {
   session.promptStartedAt = performance.now();
 
   el.promptCategory.textContent = `PROMPT ${session.index + 1} OF ${session.mode === "unlimited" ? "∞" : session.prompts.length}`;
-  if (el.gameDiveNo) el.gameDiveNo.textContent = el.promptCategory.textContent;
+  if (session.mode === "diveparty") {
+    const p = session.players[session.turn];
+    el.promptCategory.textContent = `ROUND ${session.index + 1} OF ${session.prompts.length} · ${p?.name?.toUpperCase() || "DIVER"}`;
+  }
+  if (el.gameDiveNo) el.gameDiveNo.textContent = session.mode === "diveparty" ? `ROUND ${session.index + 1}/${session.prompts.length}` : el.promptCategory.textContent;
   el.promptText.textContent = prompt.prompt;
-  $(".prompt-card").classList.remove("settled");
+  const card = $(".prompt-card");
+  card.classList.remove("settled","is-sinking","is-descending");
+  card.classList.remove("is-rising");
+  void card.offsetWidth;
+  card.classList.add("is-rising");
   ladder($("#diveTiers"));
   el.promptHint.hidden = true;
   el.promptHint.textContent = prompt.hint ?? "";
@@ -1216,7 +1250,7 @@ function startPromptCountdown() {
     const left = Math.ceil((deadline - performance.now()) / 1000);
     if (left <= 0) return enableAnswer();
     run.countdownRemaining = left;
-    const label = "Start now · " + left;
+    const label = "descending · the clock starts in " + left;
     if (el.countdown.textContent !== label) el.countdown.textContent = label;
   };
   run.countdownId = window.setInterval(tick, 60);
@@ -1241,6 +1275,16 @@ function renderProgressDots() {
     el.progressDots.innerHTML = `<span class="progress-count">PROMPT ${String(session.index + 1).padStart(2, "0")} · ${totalScore(session.results)} PTS</span>`;
     return;
   }
+  if (session.mode === "diveparty") {
+    el.progressDots.innerHTML = session.prompts.map((prompt, index) => {
+      let stateClass = "";
+      if (index < session.index) stateClass = "is-school";
+      else if (index === session.index) stateClass = "is-current";
+      return `<span class="progress-dot ${stateClass}" aria-hidden="true"></span>`;
+    }).join("");
+    el.progressDots.setAttribute("aria-label", `Round ${session.index + 1} of ${session.prompts.length}`);
+    return;
+  }
   el.progressDots.innerHTML = session.prompts.map((prompt, index) => {
     const result = session.results[index];
     let stateClass = "";
@@ -1259,7 +1303,7 @@ function updateHud(gain = 0) {
   cancelAnimationFrame(hudFrame);
   if (!session) return;
   const run = session;
-  const score = totalScore(run.results);
+  const score = sessionScore(run);
   const ratio = Math.min(1, score / 700);
   const distance = distanceFor(score, run.mode, run.packId);
   const show = (amount) => {
@@ -1403,6 +1447,64 @@ function submitAnswer() {
   });
 }
 
+
+function sessionScore(s){
+  if(!s) return 0;
+  const base = totalScore(s.results||[]);
+  if (s.mode === 'diveparty') return base + totalScore(s.roundAnswers||[]);
+  return base;
+}
+
+function showDiveSplash({correct, points, tier, timedOut, gaveUp, score}){
+  const splash = document.getElementById('diveSplash');
+  if (!splash) return;
+  const tierEl = document.getElementById('diveSplashTier');
+  const pointsEl = document.getElementById('diveSplashPoints');
+  const depthEl = document.getElementById('diveSplashDepth');
+  const tierInfo = tier ? TIERS[tier] : null;
+  if (tierEl) tierEl.textContent = correct ? (tierInfo?.label || 'Nice dive').toUpperCase() : (timedOut ? 'TIME UP' : 'NO DIVE');
+  if (pointsEl) pointsEl.textContent = correct ? `+${points}` : '+0';
+  if (depthEl) depthEl.textContent = `${formatNumber(depthForScore(score))}m deep`;
+  splash.dataset.rarity = tier || 'miss';
+  splash.hidden = false;
+  splash.setAttribute('aria-hidden','false');
+  splash.classList.remove('is-showing');
+  void splash.offsetWidth;
+  splash.classList.add('is-showing');
+}
+function hideDiveSplash(){
+  const splash = document.getElementById('diveSplash');
+  if (!splash) return;
+  splash.classList.remove('is-showing');
+  splash.hidden = true;
+  splash.setAttribute('aria-hidden','true');
+}
+
+function animateDescent(points){
+  const card = document.querySelector('.prompt-card');
+  const shell = document.querySelector('.game-shell');
+  if (card && !reduceMotion()) {
+    card.classList.remove('is-rising','is-descending');
+    void card.offsetWidth;
+    card.classList.add('is-sinking');
+    shell?.classList.add('is-descending');
+    window.setTimeout(()=>{ shell?.classList.remove('is-descending'); }, 750);
+  }
+  if (!scene || reduceMotion()) return;
+  const total = sessionScore(session);
+  const from = depthForScore(Math.max(0, total - points)) / 7000;
+  const to = depthForScore(total) / 7000;
+  const start = performance.now();
+  const duration = 700;
+  const step = (now)=>{
+    const t = Math.min(1, (now - start) / duration);
+    const ease = 1 - Math.pow(1 - t, 3);
+    scene.setDepth(from + (to - from) * ease);
+    scene.draw();
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 function lockPrompt({
   correct = false,
   answer = null,
@@ -1435,7 +1537,14 @@ function lockPrompt({
     gaveUp: Boolean(gaveUp),
     elapsed,
   };
-  session.results.push(result);
+
+  if (session.mode === "diveparty") {
+    session.roundAnswers = session.roundAnswers || [];
+    session.roundAnswers.push({player: session.players[session.turn]?.name || "Diver", ...result});
+    // don't push to results until round ends; but keep HUD moving via totals
+  } else {
+    session.results.push(result);
+  }
   renderProgressDots();
   updateHud(points);
   if (session.mode === "daily") persistDraft();
@@ -1446,8 +1555,16 @@ function lockPrompt({
   el.skipBtn.hidden = true;
   el.nextBtn.hidden = false;
 
-  const isLast = session.mode !== "unlimited" && session.results.length >= session.prompts.length;
-  el.nextBtn.textContent = isLast ? "SEE THE CATCH ▼" : "DESCEND ▼";
+  let isLast = session.mode !== "unlimited" && session.results.length >= session.prompts.length;
+  if (session.mode === "diveparty") {
+    const morePlayers = (session.turn + 1) < (session.players?.length || 0);
+    const lastRound = (session.index + 1) >= session.prompts.length;
+    session._divepartyPhase = morePlayers ? "next-player" : (lastRound ? "final-intermission" : "intermission");
+    el.nextBtn.textContent = morePlayers ? "NEXT DIVER ▶" : "SEE ROUND RESULTS ▼";
+    isLast = false;
+  } else {
+    el.nextBtn.textContent = isLast ? "SEE THE CATCH ▼" : "DESCEND ▼";
+  }
 
   el.reveal.hidden = false;
   $(".prompt-card").classList.add("settled");
@@ -1462,6 +1579,8 @@ function lockPrompt({
       foam.append(bead);
     }
   }
+  showDiveSplash({correct, points, tier, timedOut, gaveUp, score: sessionScore(session)});
+  animateDescent(points);
 
   if (correct) {
     const tierInfo = TIERS[tier];
@@ -1498,6 +1617,31 @@ function lockPrompt({
 
 function nextPrompt() {
   if (!session || !session.locked) return;
+  if (session.mode === "diveparty") {
+    if (session._divepartyPhase === "next-player") {
+      session.turn += 1;
+      session.remainingMs = session.seconds * 1000;
+      session.countdownRemaining = 3;
+      renderPrompt();
+      return;
+    }
+    if (session._divepartyPhase === "intermission" || session._divepartyPhase === "final-intermission") {
+      showDivepartyIntermission();
+      return;
+    }
+    if (session._divepartyPhase === "after-intermission") {
+      // commit round answers into results and move on
+      session.results.push(...(session.roundAnswers||[]));
+      session.roundAnswers = [];
+      session.turn = 0;
+      session.index += 1;
+      if (session.index >= session.prompts.length) { finishDiveparty(); return; }
+      session.remainingMs = session.seconds * 1000;
+      session.countdownRemaining = 3;
+      renderPrompt();
+      return;
+    }
+  }
   if (session.mode !== "unlimited" && session.results.length >= session.prompts.length) {
     finishGame();
     return;
@@ -1507,6 +1651,52 @@ function nextPrompt() {
   session.countdownRemaining = 3;
   renderPrompt();
   if (session.mode === "daily") persistDraft();
+}
+
+function showDivepartyIntermission(){
+  if (!session || session.mode !== 'diveparty') return;
+  hideDiveSplash();
+  const round = session.roundAnswers || [];
+  const prompt = session.prompts[session.index];
+  const totalByPlayer = {};
+  for (const p of (session.players||[])) totalByPlayer[p.name]=0;
+  // include previous rounds
+  for (const r of (session.results||[])) { if (r.player) totalByPlayer[r.player] = (totalByPlayer[r.player]||0) + (r.points||0); }
+  for (const r of round) { totalByPlayer[r.player] = (totalByPlayer[r.player]||0) + (r.points||0); }
+
+  el.reveal.hidden = false;
+  el.feedback.className = 'feedback';
+  el.feedback.textContent = 'ROUND RESULTS';
+  const rows = round.map(r=>`<div class="mp-board-row"><span class="mp-board-name">${escapeHtml(r.player||'Diver')}</span><span class="mp-board-answer">${escapeHtml(r.answer||'—')}</span><span class="mp-board-tier badge badge--${escapeHtml(r.tier||'miss')}">${escapeHtml(r.tier ? (TIERS[r.tier]?.label||r.tier) : 'No match')}<small>${r.points||0} pts</small></span></div>`).join('');
+  const totals = Object.entries(totalByPlayer).sort((a,b)=>b[1]-a[1]).map(([name,score])=>`<span class="mp-total-pill">${escapeHtml(name)} <b>${score}</b></span>`).join('');
+  el.reveal.innerHTML = `<div class="mp-intermission"><p class="reveal-label">EVERYONE'S ANSWERS</p>${rows ? `<div class="mp-round-board"><div class="mp-board-head"><span>Diver</span><span>Answer</span><span>Result</span></div>${rows}</div>` : ''}<div class="mp-totals">${totals}</div></div>`;
+  const lastRound = (session.index + 1) >= session.prompts.length;
+  session._divepartyPhase = 'after-intermission';
+  el.nextBtn.hidden = false;
+  el.nextBtn.textContent = lastRound ? 'SEE FINAL RESULTS ▼' : 'NEXT PROMPT ▼';
+  el.nextBtn.focus({preventScroll:true});
+}
+
+function finishDiveparty(){
+  if (!session) return;
+  window.clearInterval(session.timerId);
+  window.clearInterval(session.countdownId);
+  session.running = false;
+  session.locked = true;
+  hideDiveSplash();
+  const totals = {};
+  for (const p of (session.players||[])) totals[p.name]=0;
+  for (const r of (session.results||[])) { if (r.player) totals[r.player] = (totals[r.player]||0) + (r.points||0); }
+  const ranked = Object.entries(totals).sort((a,b)=>b[1]-a[1]);
+  const winner = ranked[0];
+  const names = (session.players||[]).map(p=>p.name);
+  const score = winner ? winner[1] : 0;
+  lastResult = { mode:'diveparty', score, winner: winner?.[0] || 'Nobody', ranked, names, at: new Date().toISOString() };
+  activeGame = false;
+  session = null;
+  renderResults(lastResult);
+  showView('results');
+  if (window.location.hash !== '#/results') window.location.hash = '#/results';
 }
 
 function finishGame() {
@@ -1666,7 +1856,7 @@ function resultModeLabel(result) {
     return `ARCHIVE DIVE #${padDiveNumber(diveNumber(result.key))} · ${formatDateKey(result.key).toUpperCase()}`;
   }
   if (result.mode === "pack") return `${(result.packName ?? "THEMED").toUpperCase()} PACK`;
-  if (result.mode === "party") return "PUFFER PRACTICE";
+  if (result.mode === "party") return "MULTIPLAYER PRACTICE";
   if (result.mode === "unlimited") return "ENDLESS DIVE";
   return "THE DAILY DIVE";
 }
@@ -1725,6 +1915,35 @@ function renderResults(result) {
   showView("results");
   showNextDive(data);
 
+  if (data.mode === 'diveparty') {
+    const ranked = data.ranked || [];
+    const score = data.score || 0;
+    el.resultMode.textContent = 'DIVE TOGETHER';
+    el.resultTitle.textContent = `${data.winner || 'Nobody'} wins`;
+    el.resultScore.textContent = String(score);
+    el.resultMax.textContent = 'PTS';
+    el.resultDepth.textContent = 'Deepest total wins';
+    el.resultZone.textContent = '';
+    el.resultDate.textContent = 'Same 7 prompts · everyone answered';
+    el.resultLine.textContent = `${ranked.length} divers played this round.`;
+    if (el.resultTiers) el.resultTiers.innerHTML = '';
+    const log = $("#roundProfile"); if (log) log.replaceChildren();
+    el.resultBreakdown.innerHTML = ranked.map(([name,pts],i)=>`<details class="result-row"><summary><span class="result-row-left">${i===0?'👑 ':''}${escapeHtml(name)}</span><span class="result-row-right">${pts} pts</span></summary><p class="result-row-detail">${i===0?'Winner':'Diver'} · ${pts} points total</p></details>`).join('');
+    if (el.resultBlurb) el.resultBlurb.innerHTML = `<p class="compare-label">FINAL SCORES</p><div class="mp-final-board">${ranked.map(([name,pts],i)=>`<div class="mp-board-row"><span class="mp-board-name">${i===0?'👑 ':''}${escapeHtml(name)}</span><span class="mp-board-answer">${pts} pts</span><span class="mp-board-tier badge badge--${pts>=250?'rare':pts>=100?'school':'plankton'}">${i===0?'WINNER':'DIVER'}</span></div>`).join('')}</div>`;
+    el.copyBtn.textContent = "COPY SCORE";
+    el.copyBtn.disabled = false;
+    el.shareBtn.disabled = false;
+    el.copyBtn.onclick = async () => { try { await navigator.clipboard.writeText(`Krillion Dive Together: ${data.winner} won with ${score} pts`); el.copyBtn.textContent='COPIED'; } catch { el.copyBtn.textContent='COPY FAILED'; } };
+    el.shareBtn.onclick = async () => { const text=`Krillion Dive Together: ${data.winner} won with ${score} pts`; if (navigator.share) { try { await navigator.share({text}); } catch {} } else { try { await navigator.clipboard.writeText(text); el.copyBtn.textContent='COPIED'; } catch {} } };
+    // make primary CTA restart dive together
+    if (el.resultPrimary) { el.resultPrimary.textContent = 'PLAY AGAIN'; el.resultPrimary.onclick = (e)=>{ e.preventDefault(); startDiveTogether(data.names||[]); }; el.resultPrimary.setAttribute('href','#/party'); }
+    if (el.resultSecondary) { el.resultSecondary.textContent = 'BACK TO MULTIPLAYER'; el.resultSecondary.setAttribute('href','#/party'); el.resultSecondary.onclick = null; }
+    document.title = 'Dive Together — Krillion';
+    return;
+  }
+
+  if (el.resultPrimary) el.resultPrimary.onclick = null;
+  if (el.resultSecondary) el.resultSecondary.onclick = null;
   const rank = resultRank(data);
   const depth = depthForScore(data.score);
   const zone = zoneForDepth(depth);
@@ -1812,8 +2031,8 @@ function renderResults(result) {
     navParts.push(`<a href="#/packs">ALL PACKS</a>`);
     navParts.push(`<a href="#/">HOME</a>`);
   } else if (data.mode === "party") {
-    navParts.push(`<button type="button" data-replay-party>NEW PARTY</button>`);
-    navParts.push(`<a href="#/party">PARTY LOBBY</a>`);
+    navParts.push(`<button type="button" data-replay-party>NEW MATCH</button>`);
+    navParts.push(`<a href="#/party">MULTIPLAYER</a>`);
     navParts.push(`<a href="#/">HOME</a>`);
   } else {
     navParts.push(`<button type="button" data-replay-unlimited>DIVE AGAIN</button>`);
@@ -2056,7 +2275,7 @@ function route() {
     renderPartyBuddies();
     showView("party");
     setSceneDepth(0.3);
-    document.title = "Puffer Party — Krillion";
+    document.title = "Multiplayer — Krillion";
     return;
   }
 
@@ -2214,8 +2433,42 @@ el.partyRulesDialog?.addEventListener("click", (event) => {
 });
 
 import {mountParty} from "./party.js";
+
 if (location.protocol === "file:") $("#roomsLink").href = "https://krillionme.pages.dev/party.html";
 const closeMatch = mountParty({sound, escapeHtml});
+const closeGroupDive = () => {};
+(function initDiveTogetherLobby(){
+  const modePuffer = document.getElementById('modePufferBtn');
+  const modeDive = document.getElementById('modeDiveBtn');
+  const pufferHero = document.getElementById('pufferHero');
+  const lobby = document.getElementById('lobby');
+  const match = document.getElementById('match');
+  const diveLobby = document.getElementById('diveLobby');
+  const diveMatch = document.getElementById('diveMatch');
+  const namesWrap = document.getElementById('diveNames');
+  const right = document.querySelector('.party-right');
+  if (modeDive && diveLobby) {
+    if (namesWrap && !namesWrap.children.length) {
+      for (let i=0;i<6;i++){ const inp=document.createElement('input'); inp.className='answer-input'; inp.placeholder='Diver '+(i+1); inp.maxLength=20; inp.style.minHeight='44px'; namesWrap.appendChild(inp); }
+    }
+    function setMode(mode){
+      modePuffer?.classList.toggle('is-active', mode==='puffer');
+      modeDive?.classList.toggle('is-active', mode==='dive');
+      if (mode !== 'puffer') { try { closeMatch(); } catch {} }
+      if (pufferHero) pufferHero.hidden = mode !== 'puffer';
+      if (lobby) lobby.hidden = mode !== 'puffer';
+      if (match) match.hidden = true;
+      if (right) right.hidden = mode !== 'puffer';
+      if (diveLobby) diveLobby.hidden = mode !== 'dive';
+      if (diveMatch) diveMatch.hidden = true;
+      if (mode==='puffer'){ if(lobby) lobby.hidden=false; if(match) match.hidden=true; }
+    }
+    modePuffer?.addEventListener('click', ()=>setMode('puffer'));
+    modeDive?.addEventListener('click', ()=>setMode('dive'));
+    document.getElementById('beginDiveTogether')?.addEventListener('click', ()=>startDiveTogether());
+    setMode('puffer');
+  }
+})();
 /* ------------------------------ boot ------------------------------ */
 
 applySettings();

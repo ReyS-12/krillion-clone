@@ -2,7 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {PARTY_POOL,dailyPool,PROMPT_BY_ID} from "../public/assets/content.js";
 import {findAnswer,pickDailyPrompts} from "../public/assets/core.js";
-import {passTime} from "../public/assets/party.js";
+import {passTime,nextPlayer} from "../public/assets/party.js";
+test("turns skip eliminated players and handle a sole survivor",()=>{
+  assert.equal(nextPlayer([{life:0},{life:2},{life:0}],1),1);
+  assert.equal(nextPlayer([{life:2},{life:0},{life:1}],0),2);
+  assert.equal(nextPlayer([{life:0},{life:0}],0),-1);
+});
 test("the fuse is inherited with eight seconds guaranteed",()=>{
   assert.equal(passTime(30000,1000),30000);
   assert.equal(passTime(30000,29999),37999);

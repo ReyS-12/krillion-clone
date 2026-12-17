@@ -253,7 +253,7 @@ test("shares use a mode header, score, blank line and spoiler-free grid", () => 
   for (const [packId, badge] of Object.entries({movies:"🎬",sports:"🏆",geography:"🌍",lexicon:"📖"})) {
     assert.ok(buildShareText({...run,mode:"pack",packId,packName:"Test"}).startsWith("Krillion · Test " + badge));
   }
-  assert.match(buildShareText({...run,mode:"party"}), /Puffer Practice/);
+  assert.match(buildShareText({...run,mode:"party"}), /Multiplayer Practice/);
   assert.match(buildShareText({...run,mode:"unlimited"}), /Endless Dive/);
 });
 

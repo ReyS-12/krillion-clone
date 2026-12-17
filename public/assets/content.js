@@ -109,10 +109,18 @@ export const CLASSIC_PROMPTS = [...launch,
 
 import {broad} from "./broad.js";
 import {collection} from "./collection.js";
+import {accessible} from "./accessible.js";
+import {QUESTIONS_C} from "./questions-c.js";
+import {QUESTIONS_D} from "./questions-d.js";
 const originals = [...CLASSIC_PROMPTS, ...researchedPrompts];
 const expanded = new Map(broad.map(q => [q.id,q]));
 const previous = [...originals.map(q=>expanded.get(q.id) || q), ...broad.filter(q=>!originals.some(o=>o.id===q.id))];
-export const PROMPTS = [...previous, ...collection];
+// Keep old IDs resolvable for saved runs, but stop serving year/album-specific
+// research lists in new runs. Broad replacement entries take precedence.
+const legacyPrompts = [...previous, ...collection];
+const excluded = new Set(["music-taylor-album", "open-14", "open-15", "open-23", "open-29", "open-38", "open-39", "open-44", "movies-acting-all", "movies-picture-all"]);
+const activeIds = new Set([...CLASSIC_PROMPTS, ...broad, ...collection].map(q=>q.id));
+export const PROMPTS = [...legacyPrompts.filter(q=>activeIds.has(q.id) && !excluded.has(q.id)), ...accessible, ...QUESTIONS_C, ...QUESTIONS_D];
 export const PARTY_POOL = PROMPTS.filter(q=>q.answers.length>=24 && !["movies-acting-all","movies-picture-all","music-beatles","movies-best-picture"].includes(q.id));
 export function pagesPool(key) {
   return key <= "2026-12-09" ? launch : deployed;
@@ -121,7 +129,7 @@ export function dailyPool(key) {
   if (key < "2026-12-16") return pagesPool(key);
   return PROMPTS.filter(q=>q.answers.length>=24);
 }
-export const PROMPT_BY_ID = new Map(PROMPTS.map((prompt) => [prompt.id, prompt]));
+export const PROMPT_BY_ID = new Map([...legacyPrompts, ...PROMPTS].map((prompt) => [prompt.id, prompt]));
 
 export const PACKS = [
   livePacks.get("music"),

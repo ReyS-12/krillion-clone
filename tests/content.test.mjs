@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {accessible} from "../public/assets/accessible.js";
 
 import {
   PROMPTS,
@@ -25,15 +26,30 @@ import {
 const REQUIRED_TIERS = ["one", "deep", "rare", "school", "plankton"];
 const CATEGORY_IDS = CATEGORIES.map((category) => category.id);
 
+test("new runs exclude narrow research lists and include original accessible prompts",()=>{
+  assert.ok(accessible.length >= 12);
+  for(const p of accessible){
+    assert.ok(PROMPTS.includes(p));
+    assert.ok(p.answers.length>=24,p.id);
+    assert.ok(p.answers.find(a=>a.tier==="one")?.note.length>15,p.id);
+  }
+  for(const p of PROMPTS){
+    assert.doesNotMatch(p.prompt,/quarterfinalist|Census Bureau|a track on|at the \d{4} (Oscars|ceremony)/i);
+  }
+  // Saved historical rounds can still resolve their original prompt IDs.
+  assert.ok(PROMPT_BY_ID.has("wc-1990"));
+  assert.ok(!PROMPTS.some(p=>p.id==="wc-1990"));
+});
+
 test("content bank passes its own integrity checks", () => {
   assert.deepEqual(contentIssues(), []);
 });
 
 test("prompt count, ids, and text are unique", () => {
-  assert.equal(PROMPTS.length, 200);
+  assert.equal(PROMPTS.length, 300);
   const ids = PROMPTS.map((prompt) => prompt.id);
   assert.equal(new Set(ids).size, ids.length);
-  assert.equal(PROMPT_BY_ID.size, PROMPTS.length);
+  assert.ok(PROMPT_BY_ID.size >= PROMPTS.length, "legacy IDs remain available to saved runs");
 
   const promptTexts = PROMPTS.map((prompt) => normalizeAnswer(prompt.prompt));
   assert.equal(new Set(promptTexts).size, promptTexts.length);
@@ -125,12 +141,12 @@ test("category counts match the pack lineup", () => {
   const counts = {};
   for (const prompt of PROMPTS) counts[prompt.category] = (counts[prompt.category] ?? 0) + 1;
   assert.deepEqual(counts, {
-    movies: 45,
-    sports: 31,
-    geography: 47,
-    music: 27,
-    general: 39,
-    lexicon: 11,
+    movies: 46,
+    sports: 48,
+    geography: 55,
+    music: 41,
+    general: 68,
+    lexicon: 42,
   });
   assert.equal(Object.values(counts).reduce((sum, count) => sum + count, 0), PROMPTS.length);
 });
